@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
-import { ArrowRight, Eye, Shield, Clock } from "lucide-react";
+import { ArrowRight, Eye, Shield, Clock, Mail } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
 import { getSessionId, updateUserDetails, clearSession } from "@/lib/api";
 import { useState } from "react";
@@ -59,7 +59,12 @@ export default function Intro() {
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <StepIndicator currentStep={0} />
 
-        <div className="mb-6 mt-8 text-center">
+        <div className="bg-green-50 border border-green-200 rounded-xl p-4 mt-8 mb-6 flex items-start gap-3">
+          <Mail className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
+          <p className="text-sm text-green-700">We've sent you an email with your login credentials so you can check your report progress anytime.</p>
+        </div>
+
+        <div className="mb-6 text-center">
           <h1 className="text-2xl font-heading font-bold mb-3 text-brand-dark" data-testid="text-intro-title">Tell Us About Your Business</h1>
           <p className="text-muted-foreground text-sm leading-relaxed">
             We need a few details so we can set up your Business Health Check and match it to your CRA and bookkeeping accounts.

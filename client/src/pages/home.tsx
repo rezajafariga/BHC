@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight, CheckCircle2 } from "lucide-react";
+import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight } from "lucide-react";
 import { createSession, getSessionId, getSession, clearSession } from "@/lib/api";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,6 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [submitted, setSubmitted] = useState(false);
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,16 +35,12 @@ export default function Home() {
     setLoading(true);
     try {
       await createSession({ email: email.trim() });
-      setSubmitted(true);
+      setLocation("/intro");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleContinue = () => {
-    setLocation("/intro");
   };
 
   return (
@@ -83,60 +78,38 @@ export default function Home() {
 
           {/* Email CTA */}
           <div className="max-w-sm mx-auto mb-6">
-            {!submitted ? (
-              <form onSubmit={handleStart} className="space-y-3">
-                <Input
-                  type="email"
-                  placeholder="Enter your email address"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="h-14 text-base rounded-xl text-center"
-                  data-testid="input-email"
-                />
-                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
-                <Button
-                  type="submit"
-                  size="lg"
-                  className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
-                  disabled={loading}
-                  data-testid="button-start"
-                >
-                  {loading ? "Setting up..." : (
-                    <>
-                      Start Your Free Business Health Check
-                      <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                    </>
-                  )}
-                </Button>
-                <p className="text-sm text-muted-foreground">Takes about 3 minutes to grant view access.</p>
-              </form>
-            ) : (
-              <div className="space-y-4">
-                <div className="bg-green-50 border border-green-200 rounded-xl p-5 text-center">
-                  <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-3" />
-                  <h3 className="font-heading font-bold text-green-800 mb-2">You're all set!</h3>
-                  <p className="text-sm text-green-700">We've sent you an email with your login credentials so you can check your report progress anytime.</p>
-                </div>
-                <Button
-                  size="lg"
-                  className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
-                  onClick={handleContinue}
-                  data-testid="button-continue-to-intro"
-                >
-                  Continue
-                  <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </div>
-            )}
+            <form onSubmit={handleStart} className="space-y-3">
+              <Input
+                type="email"
+                placeholder="Enter your email address"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                className="h-14 text-base rounded-xl text-center"
+                data-testid="input-email"
+              />
+              {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
+              <Button
+                type="submit"
+                size="lg"
+                className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
+                disabled={loading}
+                data-testid="button-start"
+              >
+                {loading ? "Setting up..." : (
+                  <>
+                    Start Your Free Business Health Check
+                    <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                  </>
+                )}
+              </Button>
+              <p className="text-sm text-muted-foreground">Takes about 3 minutes to grant view access.</p>
+            </form>
           </div>
 
-          {/* Trust indicators */}
-          {!submitted && (
-            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground mb-16">
-              <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 5 minutes</span>
-              <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Bank-level security</span>
-            </div>
-          )}
+          <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground mb-16">
+            <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 5 minutes</span>
+            <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Bank-level security</span>
+          </div>
         </section>
 
         {/* Why We're Doing This */}
