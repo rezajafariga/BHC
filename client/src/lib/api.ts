@@ -14,7 +14,7 @@ export function clearSession(): void {
   localStorage.removeItem(SESSION_KEY);
 }
 
-export async function createSession(data: { name: string; email: string; companyName: string }): Promise<HealthCheckUser> {
+export async function createSession(data: { email: string }): Promise<HealthCheckUser> {
   const res = await fetch("/api/health-checks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -24,6 +24,16 @@ export async function createSession(data: { name: string; email: string; company
   const user = await res.json();
   setSessionId(user.id);
   return user;
+}
+
+export async function updateUserDetails(id: string, data: { name: string; phone: string; businessNumber: string; companyName: string }): Promise<HealthCheckUser> {
+  const res = await fetch(`/api/health-checks/${id}/details`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to update details");
+  return res.json();
 }
 
 export async function getSession(id: string): Promise<HealthCheckUser> {

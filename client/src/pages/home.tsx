@@ -1,51 +1,60 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, FileCheck, Lock, ChevronRight } from "lucide-react";
+import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight, Copy, CheckCircle2 } from "lucide-react";
 import { createSession, getSessionId } from "@/lib/api";
 import { useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [companyName, setCompanyName] = useState("");
   const [error, setError] = useState("");
+  const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  const handleStart = () => {
+  const handleStart = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
     const existing = getSessionId();
     if (existing) {
       setLocation("/intro");
       return;
     }
-    setShowForm(true);
-  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (!name.trim() || !email.trim() || !companyName.trim()) {
-      setError("All fields are required.");
+    if (!email.trim() || !email.includes("@")) {
+      setError("Please enter a valid email address.");
       return;
     }
+
     setLoading(true);
     try {
-      await createSession({ name: name.trim(), email: email.trim(), companyName: companyName.trim() });
-      setLocation("/intro");
+      const user = await createSession({ email: email.trim() });
+      setCredentials({ email: user.email, password: user.password });
     } catch {
       setError("Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
 
+  const handleCopyCredentials = async () => {
+    if (!credentials) return;
+    try {
+      await navigator.clipboard.writeText(`Email: ${credentials.email}\nPassword: ${credentials.password}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  const handleContinue = () => {
+    setLocation("/intro");
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
       <header className="px-6 py-5 flex items-center justify-between border-b border-border bg-brand-dark">
         <div className="flex items-center gap-3">
           <img src={logoUrl} alt="Growth Accountants" className="h-10 w-10 rounded-full" />
@@ -77,19 +86,83 @@ export default function Home() {
             </div>
           </div>
 
-          {/* CTA */}
-          <div className="max-w-sm mx-auto space-y-3">
-            <Button
-              size="lg"
-              className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
-              onClick={handleStart}
-              data-testid="button-start"
-            >
-              Start Your Free Business Health Check
-              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
-            <p className="text-sm text-muted-foreground">Takes about 3 minutes to grant view access.</p>
+          {/* Email CTA */}
+          <div className="max-w-sm mx-auto mb-6">
+            {!credentials ? (
+              <form onSubmit={handleStart} className="space-y-3">
+                <Input
+                  type="email"
+                  placeholder="Enter your email address"
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  className="h-14 text-base rounded-xl text-center"
+                  data-testid="input-email"
+                />
+                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
+                  disabled={loading}
+                  data-testid="button-start"
+                >
+                  {loading ? "Setting up..." : (
+                    <>
+                      Start Your Free Business Health Check
+                      <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                    </>
+                  )}
+                </Button>
+                <p className="text-sm text-muted-foreground">Takes about 3 minutes to grant view access.</p>
+              </form>
+            ) : (
+              <div className="space-y-4">
+                <div className="bg-green-50 border border-green-200 rounded-xl p-5 text-left">
+                  <div className="flex items-center gap-2 mb-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-600" />
+                    <h3 className="font-heading font-bold text-green-800">Your account is ready!</h3>
+                  </div>
+                  <p className="text-sm text-green-700 mb-4">Save these credentials to check your report progress anytime:</p>
+                  <div className="bg-white rounded-lg p-4 border border-green-100 space-y-2 font-mono text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Email:</span>
+                      <span className="font-medium" data-testid="text-cred-email">{credentials.email}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Password:</span>
+                      <span className="font-medium" data-testid="text-cred-password">{credentials.password}</span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 w-full text-green-700 border-green-200 hover:bg-green-50"
+                    onClick={handleCopyCredentials}
+                    data-testid="button-copy-credentials"
+                  >
+                    {copied ? <><CheckCircle2 className="w-4 h-4 mr-2" /> Copied!</> : <><Copy className="w-4 h-4 mr-2" /> Copy Credentials</>}
+                  </Button>
+                </div>
+                <Button
+                  size="lg"
+                  className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
+                  onClick={handleContinue}
+                  data-testid="button-continue-to-intro"
+                >
+                  Continue
+                  <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                </Button>
+              </div>
+            )}
           </div>
+
+          {/* Trust indicators */}
+          {!credentials && (
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground mb-16">
+              <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 5 minutes</span>
+              <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Bank-level security</span>
+            </div>
+          )}
         </section>
 
         {/* Why We're Doing This */}
@@ -115,9 +188,7 @@ export default function Home() {
         <section className="px-6 py-14">
           <div className="max-w-3xl mx-auto">
             <h2 className="text-2xl font-heading font-bold text-brand-dark mb-8 text-center">What The Business Health Check Looks For</h2>
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Past Cash */}
               <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
                 <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center mb-4">
                   <DollarSign className="w-5 h-5 text-green-600" />
@@ -130,8 +201,6 @@ export default function Home() {
                   <li className="flex items-start gap-2"><ChevronRight className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" /> Unclaimed deductions</li>
                 </ul>
               </div>
-
-              {/* Current Cash */}
               <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
                 <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center mb-4">
                   <Search className="w-5 h-5 text-red-500" />
@@ -144,8 +213,6 @@ export default function Home() {
                   <li className="flex items-start gap-2"><ChevronRight className="w-4 h-4 text-brand-gold shrink-0 mt-0.5" /> Vendor or cost structure issues</li>
                 </ul>
               </div>
-
-              {/* Future Cash */}
               <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
                 <div className="w-10 h-10 bg-brand-gold/15 rounded-xl flex items-center justify-center mb-4">
                   <TrendingUp className="w-5 h-5 text-brand-gold" />
@@ -158,7 +225,6 @@ export default function Home() {
                 </ul>
               </div>
             </div>
-
             <div className="mt-8 text-center">
               <p className="text-lg font-heading font-bold text-brand-dark">Find cash that can come back to you.</p>
               <p className="text-lg font-heading font-bold text-brand-dark">And stop cash from leaving your business going forward.</p>
@@ -240,7 +306,7 @@ export default function Home() {
             <Button
               size="lg"
               className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold group"
-              onClick={handleStart}
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               data-testid="button-start-bottom"
             >
               Start Your Free Business Health Check
@@ -251,63 +317,9 @@ export default function Home() {
         </section>
       </main>
 
-      {/* Footer */}
       <footer className="px-6 py-6 border-t border-border bg-brand-dark text-center text-xs text-white/40">
         <p>Growth Accountants Inc. All rights reserved.</p>
       </footer>
-
-      {/* Registration Dialog */}
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-heading">Let's get started</DialogTitle>
-            <DialogDescription>Enter your details to begin the free Business Health Check.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                placeholder="John Smith"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                data-testid="input-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email Address</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="john@company.com"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                data-testid="input-email"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="company">Company Name</Label>
-              <Input
-                id="company"
-                placeholder="Acme Plumbing Ltd."
-                value={companyName}
-                onChange={e => setCompanyName(e.target.value)}
-                data-testid="input-company"
-              />
-            </div>
-            {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full h-12 rounded-xl bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
-              disabled={loading}
-              data-testid="button-submit-start"
-            >
-              {loading ? "Creating..." : "Begin Health Check"}
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

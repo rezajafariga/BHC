@@ -1,24 +1,49 @@
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
-import { ArrowRight, Eye, Shield, Clock, FileCheck } from "lucide-react";
+import { ArrowRight, Eye, Shield, Clock } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
-import { getSessionId } from "@/lib/api";
+import { getSessionId, updateUserDetails } from "@/lib/api";
 import { useState } from "react";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function Intro() {
   const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [businessNumber, setBusinessNumber] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [error, setError] = useState("");
 
-  const handleContinue = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    const sessionId = getSessionId();
+    if (!sessionId) {
+      setLocation("/");
+      return;
+    }
+
+    if (!name.trim() || !phone.trim() || !businessNumber.trim() || !companyName.trim()) {
+      setError("All fields are required.");
+      return;
+    }
+
     setLoading(true);
     try {
-      if (!getSessionId()) {
-        setLocation("/");
-        return;
-      }
+      await updateUserDetails(sessionId, {
+        name: name.trim(),
+        phone: phone.trim(),
+        businessNumber: businessNumber.trim(),
+        companyName: companyName.trim(),
+      });
       setLocation("/connect-cra");
     } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
     }
   };
@@ -31,42 +56,78 @@ export default function Intro() {
       </header>
 
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-heading font-bold mb-3 text-brand-dark" data-testid="text-intro-title">Here's What We Need</h1>
+        <StepIndicator currentStep={0} />
+
+        <div className="mb-6 mt-8 text-center">
+          <h1 className="text-2xl font-heading font-bold mb-3 text-brand-dark" data-testid="text-intro-title">Tell Us About Your Business</h1>
           <p className="text-muted-foreground text-sm leading-relaxed">
-            To find recoverable cash and identify where money may be leaking, we need view-only access to two accounts. This takes about 3 minutes.
+            We need a few details so we can set up your Business Health Check and match it to your CRA and bookkeeping accounts.
           </p>
         </div>
 
-        <StepIndicator currentStep={0} />
-
-        <div className="space-y-4 mt-10 mb-10">
-          <div className="p-5 rounded-xl border border-border bg-card shadow-sm flex items-start gap-4" data-testid="card-step-cra">
-            <div className="w-10 h-10 rounded-full bg-brand-gold text-brand-dark flex items-center justify-center font-bold shrink-0 text-lg">1</div>
-            <div>
-              <h3 className="font-bold mb-1">Connect Your CRA Account</h3>
-              <p className="text-sm text-muted-foreground">Authorize view-only access to your CRA My Business Account so we can review your tax filings from the last few years.</p>
-            </div>
+        <form onSubmit={handleSubmit} className="space-y-4 mb-8">
+          <div className="space-y-2">
+            <Label htmlFor="name">Your Full Name</Label>
+            <Input
+              id="name"
+              placeholder="John Smith"
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="h-12 rounded-xl"
+              data-testid="input-name"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="phone">Phone Number</Label>
+            <Input
+              id="phone"
+              type="tel"
+              placeholder="(416) 555-1234"
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              className="h-12 rounded-xl"
+              data-testid="input-phone"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="businessNumber">CRA Business Number</Label>
+            <Input
+              id="businessNumber"
+              placeholder="123456789 RT0001"
+              value={businessNumber}
+              onChange={e => setBusinessNumber(e.target.value)}
+              className="h-12 rounded-xl"
+              data-testid="input-business-number"
+            />
+            <p className="text-xs text-muted-foreground">Found on your CRA correspondence or Notice of Assessment.</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="companyName">Business Name</Label>
+            <Input
+              id="companyName"
+              placeholder="Smith Plumbing Ltd."
+              value={companyName}
+              onChange={e => setCompanyName(e.target.value)}
+              className="h-12 rounded-xl"
+              data-testid="input-company"
+            />
           </div>
 
-          <div className="p-5 rounded-xl border border-border bg-card shadow-sm flex items-start gap-4" data-testid="card-step-qb">
-            <div className="w-10 h-10 rounded-full bg-brand-gold text-brand-dark flex items-center justify-center font-bold shrink-0 text-lg">2</div>
-            <div>
-              <h3 className="font-bold mb-1">Connect QuickBooks Online</h3>
-              <p className="text-sm text-muted-foreground">Link your bookkeeping so we can analyze your income, expenses, cash flow, and current systems.</p>
-            </div>
-          </div>
+          {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
-          <div className="p-5 rounded-xl border border-border bg-card shadow-sm flex items-start gap-4" data-testid="card-step-report">
-            <div className="w-10 h-10 rounded-full bg-brand-gold text-brand-dark flex items-center justify-center font-bold shrink-0 text-lg">3</div>
-            <div>
-              <h3 className="font-bold mb-1">Get Your Health Report</h3>
-              <p className="text-sm text-muted-foreground">Receive a Business Health Report showing where cash can be recovered or saved.</p>
-            </div>
-          </div>
-        </div>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full h-14 text-lg rounded-xl shadow-soft group bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
+            disabled={loading}
+            data-testid="button-continue-intro"
+          >
+            {loading ? "Saving..." : "Continue to CRA Authorization"}
+            {!loading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+          </Button>
+        </form>
 
-        <div className="bg-brand-dark/5 border border-border rounded-xl p-4 mb-8">
+        <div className="bg-brand-dark/5 border border-border rounded-xl p-4">
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="flex flex-col items-center gap-1.5">
               <Eye className="w-4 h-4 text-brand-gold" />
@@ -81,19 +142,6 @@ export default function Intro() {
               <span className="text-xs text-muted-foreground">Remove anytime</span>
             </div>
           </div>
-        </div>
-
-        <div className="mt-auto">
-          <Button
-            size="lg"
-            className="w-full h-14 text-lg rounded-xl shadow-soft group bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
-            onClick={handleContinue}
-            disabled={loading}
-            data-testid="button-continue-intro"
-          >
-            {loading ? "Setting up..." : "Let's Get Started"}
-            {!loading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}
-          </Button>
         </div>
       </main>
     </div>

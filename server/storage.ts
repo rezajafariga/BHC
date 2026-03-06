@@ -1,11 +1,23 @@
-import { type HealthCheckUser, type InsertHealthCheckUser, type ReportData, healthCheckUsers } from "@shared/schema";
+import { type HealthCheckUser, type InsertHealthCheckUser, type UpdateHealthCheckUser, type ReportData, healthCheckUsers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
+import crypto from "crypto";
+
+function generatePassword(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let pass = "";
+  for (let i = 0; i < 8; i++) {
+    pass += chars[crypto.randomInt(chars.length)];
+  }
+  return pass;
+}
 
 export interface IStorage {
   createUser(data: InsertHealthCheckUser): Promise<HealthCheckUser>;
   getUser(id: string): Promise<HealthCheckUser | undefined>;
+  getUserByEmail(email: string): Promise<HealthCheckUser | undefined>;
   getAllUsers(): Promise<HealthCheckUser[]>;
+  updateUserDetails(id: string, data: UpdateHealthCheckUser): Promise<HealthCheckUser | undefined>;
   updateStep(id: string, step: string): Promise<HealthCheckUser | undefined>;
   connectCRA(id: string): Promise<HealthCheckUser | undefined>;
   connectQB(id: string): Promise<HealthCheckUser | undefined>;
@@ -70,10 +82,10 @@ function generateMockReport(): ReportData {
 
 export class DatabaseStorage implements IStorage {
   async createUser(data: InsertHealthCheckUser): Promise<HealthCheckUser> {
+    const password = generatePassword();
     const [user] = await db.insert(healthCheckUsers).values({
-      name: data.name,
       email: data.email,
-      companyName: data.companyName,
+      password,
       currentStep: "started",
     }).returning();
     return user;
@@ -84,8 +96,27 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async getUserByEmail(email: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.select().from(healthCheckUsers).where(eq(healthCheckUsers.email, email));
+    return user;
+  }
+
   async getAllUsers(): Promise<HealthCheckUser[]> {
     return db.select().from(healthCheckUsers);
+  }
+
+  async updateUserDetails(id: string, data: UpdateHealthCheckUser): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.update(healthCheckUsers)
+      .set({
+        name: data.name,
+        phone: data.phone,
+        businessNumber: data.businessNumber,
+        companyName: data.companyName,
+        currentStep: "details_collected",
+      })
+      .where(eq(healthCheckUsers.id, id))
+      .returning();
+    return user;
   }
 
   async updateStep(id: string, step: string): Promise<HealthCheckUser | undefined> {

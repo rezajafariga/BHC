@@ -12,7 +12,8 @@ import logoUrl from "@assets/Logo_1772800787455.png";
 
 function stepLabel(step: string): string {
   const labels: Record<string, string> = {
-    started: "Started",
+    started: "Email Only",
+    details_collected: "Details Collected",
     cra_practice: "CRA Practice",
     cra_connected: "CRA Connected",
     quickbooks_connected: "QB Connected",
@@ -146,6 +147,7 @@ export default function AdminDashboard() {
                     <TableRow>
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
+                      <TableHead>Phone</TableHead>
                       <TableHead>Company</TableHead>
                       <TableHead>Started</TableHead>
                       <TableHead>Current Step</TableHead>
@@ -155,9 +157,10 @@ export default function AdminDashboard() {
                   <TableBody>
                     {users.map(user => (
                       <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
-                        <TableCell className="font-medium">{user.name}</TableCell>
+                        <TableCell className="font-medium">{user.name || "—"}</TableCell>
                         <TableCell>{user.email}</TableCell>
-                        <TableCell>{user.companyName}</TableCell>
+                        <TableCell>{user.phone || "—"}</TableCell>
+                        <TableCell>{user.companyName || "—"}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(user.startTime).toLocaleString()}
                         </TableCell>

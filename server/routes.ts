@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
-import { insertHealthCheckUserSchema } from "@shared/schema";
+import { insertHealthCheckUserSchema, updateHealthCheckUserSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
@@ -25,12 +25,14 @@ export async function registerRoutes(
     })
   );
 
-  // --- Health Check User Routes ---
-
   app.post("/api/health-checks", async (req, res) => {
     const parsed = insertHealthCheckUserSchema.safeParse(req.body);
     if (!parsed.success) {
       return res.status(400).json({ message: "Invalid input", errors: parsed.error.flatten() });
+    }
+    const existing = await storage.getUserByEmail(parsed.data.email);
+    if (existing) {
+      return res.json(existing);
     }
     const user = await storage.createUser(parsed.data);
     res.status(201).json(user);
@@ -38,6 +40,18 @@ export async function registerRoutes(
 
   app.get("/api/health-checks/:id", async (req, res) => {
     const user = await storage.getUser(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(user);
+  });
+
+  app.patch("/api/health-checks/:id/details", async (req, res) => {
+    const parsed = updateHealthCheckUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid input", errors: parsed.error.flatten() });
+    }
+    const user = await storage.updateUserDetails(req.params.id, parsed.data);
     if (!user) {
       return res.status(404).json({ message: "Health check not found" });
     }
@@ -79,8 +93,6 @@ export async function registerRoutes(
     }
     res.json(user);
   });
-
-  // --- Admin Auth Routes ---
 
   function requireAdmin(req: any, res: any, next: any) {
     if (req.session && req.session.isAdmin) {

@@ -5,9 +5,12 @@ import { sql } from "drizzle-orm";
 
 export const healthCheckUsers = pgTable("health_check_users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
   email: text("email").notNull(),
-  companyName: text("company_name").notNull(),
+  password: text("password").notNull(),
+  name: text("name"),
+  phone: text("phone"),
+  businessNumber: text("business_number"),
+  companyName: text("company_name"),
   startTime: timestamp("start_time").notNull().defaultNow(),
   currentStep: text("current_step").notNull().default("started"),
   completed: boolean("completed").notNull().default(false),
@@ -17,12 +20,18 @@ export const healthCheckUsers = pgTable("health_check_users", {
 });
 
 export const insertHealthCheckUserSchema = createInsertSchema(healthCheckUsers).pick({
-  name: true,
   email: true,
-  companyName: true,
+});
+
+export const updateHealthCheckUserSchema = z.object({
+  name: z.string().min(1),
+  phone: z.string().min(1),
+  businessNumber: z.string().min(1),
+  companyName: z.string().min(1),
 });
 
 export type InsertHealthCheckUser = z.infer<typeof insertHealthCheckUserSchema>;
+export type UpdateHealthCheckUser = z.infer<typeof updateHealthCheckUserSchema>;
 export type HealthCheckUser = typeof healthCheckUsers.$inferSelect;
 
 export const reportDataSchema = z.object({
