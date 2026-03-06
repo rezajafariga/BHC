@@ -3,20 +3,41 @@ import { useLocation } from "wouter";
 import { PlayCircle, ShieldCheck, TrendingUp, PiggyBank } from "lucide-react";
 import { createSession, getSessionId } from "@/lib/api";
 import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function Home() {
   const [, setLocation] = useLocation();
   const [loading, setLoading] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [error, setError] = useState("");
 
-  const handleStart = async () => {
+  const handleStart = () => {
+    const existing = getSessionId();
+    if (existing) {
+      setLocation("/intro");
+      return;
+    }
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!name.trim() || !email.trim() || !companyName.trim()) {
+      setError("All fields are required.");
+      return;
+    }
     setLoading(true);
     try {
-      const existing = getSessionId();
-      if (!existing) {
-        await createSession();
-      }
+      await createSession({ name: name.trim(), email: email.trim(), companyName: companyName.trim() });
       setLocation("/intro");
     } catch {
+      setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
@@ -60,10 +81,9 @@ export default function Home() {
             size="lg" 
             className="w-full h-14 text-lg rounded-xl shadow-soft"
             onClick={handleStart}
-            disabled={loading}
             data-testid="button-start"
           >
-            {loading ? "Starting..." : "Start Health Check"}
+            Start Health Check
           </Button>
           <p className="text-sm text-muted-foreground">Takes only 5 minutes. No credit card required.</p>
         </div>
@@ -86,6 +106,58 @@ export default function Home() {
           </div>
         </div>
       </main>
+
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Let's get started</DialogTitle>
+            <DialogDescription>Enter your details to begin the free health check.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+            <div className="space-y-2">
+              <Label htmlFor="name">Full Name</Label>
+              <Input 
+                id="name" 
+                placeholder="John Smith" 
+                value={name} 
+                onChange={e => setName(e.target.value)}
+                data-testid="input-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="email">Email Address</Label>
+              <Input 
+                id="email" 
+                type="email"
+                placeholder="john@company.com" 
+                value={email} 
+                onChange={e => setEmail(e.target.value)}
+                data-testid="input-email"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="company">Company Name</Label>
+              <Input 
+                id="company" 
+                placeholder="Acme Corp" 
+                value={companyName} 
+                onChange={e => setCompanyName(e.target.value)}
+                data-testid="input-company"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
+            <Button 
+              type="submit" 
+              size="lg"
+              className="w-full h-12 rounded-xl"
+              disabled={loading}
+              data-testid="button-submit-start"
+            >
+              {loading ? "Creating..." : "Begin Health Check"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

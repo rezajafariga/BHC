@@ -1,4 +1,4 @@
-import type { HealthCheck } from "@shared/schema";
+import type { HealthCheckUser } from "@shared/schema";
 
 const SESSION_KEY = "healthcheck_session_id";
 
@@ -10,34 +10,66 @@ export function setSessionId(id: string): void {
   localStorage.setItem(SESSION_KEY, id);
 }
 
-export async function createSession(): Promise<HealthCheck> {
-  const res = await fetch("/api/health-checks", { method: "POST" });
-  if (!res.ok) throw new Error("Failed to create session");
-  const hc = await res.json();
-  setSessionId(hc.id);
-  return hc;
+export function clearSession(): void {
+  localStorage.removeItem(SESSION_KEY);
 }
 
-export async function getSession(id: string): Promise<HealthCheck> {
+export async function createSession(data: { name: string; email: string; companyName: string }): Promise<HealthCheckUser> {
+  const res = await fetch("/api/health-checks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to create session");
+  const user = await res.json();
+  setSessionId(user.id);
+  return user;
+}
+
+export async function getSession(id: string): Promise<HealthCheckUser> {
   const res = await fetch(`/api/health-checks/${id}`);
   if (!res.ok) throw new Error("Failed to get session");
   return res.json();
 }
 
-export async function connectCRA(id: string): Promise<HealthCheck> {
+export async function connectCRA(id: string): Promise<HealthCheckUser> {
   const res = await fetch(`/api/health-checks/${id}/connect-cra`, { method: "POST" });
   if (!res.ok) throw new Error("Failed to connect CRA");
   return res.json();
 }
 
-export async function connectQB(id: string): Promise<HealthCheck> {
+export async function connectQB(id: string): Promise<HealthCheckUser> {
   const res = await fetch(`/api/health-checks/${id}/connect-qb`, { method: "POST" });
   if (!res.ok) throw new Error("Failed to connect QuickBooks");
   return res.json();
 }
 
-export async function generateReport(id: string): Promise<HealthCheck> {
+export async function generateReport(id: string): Promise<HealthCheckUser> {
   const res = await fetch(`/api/health-checks/${id}/generate-report`, { method: "POST" });
   if (!res.ok) throw new Error("Failed to generate report");
+  return res.json();
+}
+
+export async function adminLogin(username: string, password: string): Promise<boolean> {
+  const res = await fetch("/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  return res.ok;
+}
+
+export async function adminLogout(): Promise<void> {
+  await fetch("/api/admin/logout", { method: "POST" });
+}
+
+export async function checkAdminAuth(): Promise<boolean> {
+  const res = await fetch("/api/admin/me");
+  return res.ok;
+}
+
+export async function getAdminUsers(): Promise<HealthCheckUser[]> {
+  const res = await fetch("/api/admin/users");
+  if (!res.ok) throw new Error("Not authorized");
   return res.json();
 }

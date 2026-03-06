@@ -1,0 +1,181 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { LogOut, Users, CheckCircle2, Clock, Loader2, RefreshCw } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { getAdminUsers, checkAdminAuth, adminLogout } from "@/lib/api";
+import { useEffect, useState } from "react";
+import type { HealthCheckUser } from "@shared/schema";
+
+function stepLabel(step: string): string {
+  const labels: Record<string, string> = {
+    started: "Started",
+    cra_practice: "CRA Practice",
+    cra_connected: "CRA Connected",
+    quickbooks_connected: "QB Connected",
+    report_generated: "Report Generated",
+  };
+  return labels[step] || step;
+}
+
+function StepBadge({ step }: { step: string }) {
+  const isComplete = step === "report_generated";
+  return (
+    <Badge 
+      variant={isComplete ? "default" : "secondary"} 
+      className={isComplete ? "bg-green-100 text-green-700 border-green-200" : ""}
+    >
+      {stepLabel(step)}
+    </Badge>
+  );
+}
+
+export default function AdminDashboard() {
+  const [, setLocation] = useLocation();
+  const [authChecked, setAuthChecked] = useState(false);
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    checkAdminAuth().then(ok => {
+      if (!ok) setLocation("/admin");
+      else setAuthChecked(true);
+    });
+  }, [setLocation]);
+
+  const { data: users = [], isLoading } = useQuery<HealthCheckUser[]>({
+    queryKey: ["admin-users"],
+    queryFn: getAdminUsers,
+    enabled: authChecked,
+    refetchInterval: 10000,
+  });
+
+  const handleLogout = async () => {
+    await adminLogout();
+    setLocation("/admin");
+  };
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const totalUsers = users.length;
+  const completedUsers = users.filter(u => u.completed).length;
+  const activeUsers = users.filter(u => !u.completed).length;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="px-6 py-4 border-b border-border bg-card flex items-center justify-between sticky top-0 z-10">
+        <h1 className="font-bold text-lg">Admin Dashboard</h1>
+        <Button variant="ghost" size="sm" onClick={handleLogout} data-testid="button-logout">
+          <LogOut className="w-4 h-4 mr-2" /> Logout
+        </Button>
+      </header>
+
+      <main className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="border-border shadow-sm" data-testid="card-stat-total">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                <Users className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{totalUsers}</p>
+                <p className="text-sm text-muted-foreground">Total Users</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border shadow-sm" data-testid="card-stat-completed">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{completedUsers}</p>
+                <p className="text-sm text-muted-foreground">Completed</p>
+              </div>
+            </CardContent>
+          </Card>
+          <Card className="border-border shadow-sm" data-testid="card-stat-active">
+            <CardContent className="p-5 flex items-center gap-4">
+              <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+                <Clock className="w-5 h-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{activeUsers}</p>
+                <p className="text-sm text-muted-foreground">In Progress</p>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="border-border shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-lg">Health Check Users</CardTitle>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-users"] })}
+              data-testid="button-refresh"
+            >
+              <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {isLoading ? (
+              <div className="py-8 text-center">
+                <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
+              </div>
+            ) : users.length === 0 ? (
+              <div className="py-12 text-center text-muted-foreground" data-testid="text-no-users">
+                No users have started the health check yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Started</TableHead>
+                      <TableHead>Current Step</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {users.map(user => (
+                      <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
+                        <TableCell className="font-medium">{user.name}</TableCell>
+                        <TableCell>{user.email}</TableCell>
+                        <TableCell>{user.companyName}</TableCell>
+                        <TableCell className="text-muted-foreground text-sm">
+                          {new Date(user.startTime).toLocaleString()}
+                        </TableCell>
+                        <TableCell>
+                          <StepBadge step={user.currentStep} />
+                        </TableCell>
+                        <TableCell>
+                          {user.completed ? (
+                            <Badge className="bg-green-100 text-green-700 border-green-200">Complete</Badge>
+                          ) : (
+                            <Badge variant="secondary">In Progress</Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

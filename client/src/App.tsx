@@ -11,6 +11,8 @@ import Intro from "@/pages/intro";
 import ConnectCRA from "@/pages/connect-cra";
 import ConnectQB from "@/pages/connect-qb";
 import Report from "@/pages/report";
+import AdminLogin from "@/pages/admin-login";
+import AdminDashboard from "@/pages/admin-dashboard";
 
 function Router() {
   return (
@@ -20,6 +22,8 @@ function Router() {
       <Route path="/connect-cra" component={ConnectCRA} />
       <Route path="/connect-qb" component={ConnectQB} />
       <Route path="/report" component={Report} />
+      <Route path="/admin" component={AdminLogin} />
+      <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

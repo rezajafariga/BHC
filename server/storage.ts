@@ -1,13 +1,15 @@
-import { type HealthCheck, type InsertHealthCheck, type ReportData } from "@shared/schema";
-import { randomUUID } from "crypto";
+import { type HealthCheckUser, type InsertHealthCheckUser, type ReportData, healthCheckUsers } from "@shared/schema";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
 
 export interface IStorage {
-  createHealthCheck(): Promise<HealthCheck>;
-  getHealthCheck(id: string): Promise<HealthCheck | undefined>;
-  updateStep(id: string, step: number): Promise<HealthCheck | undefined>;
-  connectCRA(id: string): Promise<HealthCheck | undefined>;
-  connectQB(id: string): Promise<HealthCheck | undefined>;
-  generateReport(id: string): Promise<HealthCheck | undefined>;
+  createUser(data: InsertHealthCheckUser): Promise<HealthCheckUser>;
+  getUser(id: string): Promise<HealthCheckUser | undefined>;
+  getAllUsers(): Promise<HealthCheckUser[]>;
+  updateStep(id: string, step: string): Promise<HealthCheckUser | undefined>;
+  connectCRA(id: string): Promise<HealthCheckUser | undefined>;
+  connectQB(id: string): Promise<HealthCheckUser | undefined>;
+  generateReport(id: string): Promise<HealthCheckUser | undefined>;
 }
 
 function generateMockReport(): ReportData {
@@ -44,61 +46,61 @@ function generateMockReport(): ReportData {
   };
 }
 
-export class MemStorage implements IStorage {
-  private healthChecks: Map<string, HealthCheck>;
-
-  constructor() {
-    this.healthChecks = new Map();
+export class DatabaseStorage implements IStorage {
+  async createUser(data: InsertHealthCheckUser): Promise<HealthCheckUser> {
+    const [user] = await db.insert(healthCheckUsers).values({
+      name: data.name,
+      email: data.email,
+      companyName: data.companyName,
+      currentStep: "started",
+    }).returning();
+    return user;
   }
 
-  async createHealthCheck(): Promise<HealthCheck> {
-    const id = randomUUID();
-    const hc: HealthCheck = {
-      id,
-      craConnected: false,
-      qbConnected: false,
-      currentStep: 0,
-      reportGenerated: false,
-      reportData: null,
-    };
-    this.healthChecks.set(id, hc);
-    return hc;
+  async getUser(id: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.select().from(healthCheckUsers).where(eq(healthCheckUsers.id, id));
+    return user;
   }
 
-  async getHealthCheck(id: string): Promise<HealthCheck | undefined> {
-    return this.healthChecks.get(id);
+  async getAllUsers(): Promise<HealthCheckUser[]> {
+    return db.select().from(healthCheckUsers);
   }
 
-  async updateStep(id: string, step: number): Promise<HealthCheck | undefined> {
-    const hc = this.healthChecks.get(id);
-    if (!hc) return undefined;
-    hc.currentStep = step;
-    return hc;
+  async updateStep(id: string, step: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.update(healthCheckUsers)
+      .set({ currentStep: step })
+      .where(eq(healthCheckUsers.id, id))
+      .returning();
+    return user;
   }
 
-  async connectCRA(id: string): Promise<HealthCheck | undefined> {
-    const hc = this.healthChecks.get(id);
-    if (!hc) return undefined;
-    hc.craConnected = true;
-    hc.currentStep = 2;
-    return hc;
+  async connectCRA(id: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.update(healthCheckUsers)
+      .set({ craConnected: true, currentStep: "cra_connected" })
+      .where(eq(healthCheckUsers.id, id))
+      .returning();
+    return user;
   }
 
-  async connectQB(id: string): Promise<HealthCheck | undefined> {
-    const hc = this.healthChecks.get(id);
-    if (!hc) return undefined;
-    hc.qbConnected = true;
-    hc.currentStep = 3;
-    return hc;
+  async connectQB(id: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.update(healthCheckUsers)
+      .set({ qbConnected: true, currentStep: "quickbooks_connected" })
+      .where(eq(healthCheckUsers.id, id))
+      .returning();
+    return user;
   }
 
-  async generateReport(id: string): Promise<HealthCheck | undefined> {
-    const hc = this.healthChecks.get(id);
-    if (!hc) return undefined;
-    hc.reportGenerated = true;
-    hc.reportData = generateMockReport();
-    return hc;
+  async generateReport(id: string): Promise<HealthCheckUser | undefined> {
+    const [user] = await db.update(healthCheckUsers)
+      .set({ 
+        reportData: generateMockReport(), 
+        currentStep: "report_generated",
+        completed: true,
+      })
+      .where(eq(healthCheckUsers.id, id))
+      .returning();
+    return user;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
