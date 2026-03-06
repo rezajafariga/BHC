@@ -1,0 +1,72 @@
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
+import { PlayCircle, ShieldCheck, TrendingUp, PiggyBank } from "lucide-react";
+
+export default function Home() {
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <header className="px-6 py-6 flex items-center justify-between">
+        <div className="flex items-center gap-2 font-heading font-bold text-xl text-foreground">
+          <TrendingUp className="text-primary h-6 w-6" />
+          <span>HealthCheck</span>
+        </div>
+      </header>
+
+      <main className="flex-1 flex flex-col items-center text-center px-6 pt-12 pb-24 max-w-3xl mx-auto w-full">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+          <ShieldCheck className="w-4 h-4" />
+          <span>100% Free & Secure</span>
+        </div>
+
+        <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-foreground mb-4">
+          Get a Free Business Health Check
+        </h1>
+        
+        <p className="text-lg text-muted-foreground mb-10 max-w-xl">
+          Discover financial risks, tax savings, and growth opportunities in your business in less than 5 minutes.
+        </p>
+
+        {/* VSL Video Placeholder */}
+        <div className="w-full relative aspect-video bg-muted rounded-2xl overflow-hidden mb-12 shadow-card group cursor-pointer border border-border">
+          <img 
+            src="/vsl-thumbnail.jpg" 
+            alt="Video Thumbnail" 
+            className="w-full h-full object-cover opacity-80 group-hover:opacity-90 transition-opacity"
+          />
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform">
+              <PlayCircle className="w-8 h-8 text-primary ml-1" />
+            </div>
+          </div>
+        </div>
+
+        <div className="w-full space-y-4 max-w-sm">
+          <Link href="/intro">
+            <Button size="lg" className="w-full h-14 text-lg rounded-xl shadow-soft">
+              Start Health Check
+            </Button>
+          </Link>
+          <p className="text-sm text-muted-foreground">Takes only 5 minutes. No credit card required.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-20 w-full text-left">
+          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
+            <PiggyBank className="w-8 h-8 text-primary mb-4" />
+            <h3 className="font-bold mb-2">Find Tax Savings</h3>
+            <p className="text-sm text-muted-foreground">Identify missed deductions and optimize your tax strategy.</p>
+          </div>
+          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
+            <ShieldCheck className="w-8 h-8 text-primary mb-4" />
+            <h3 className="font-bold mb-2">Spot Financial Risks</h3>
+            <p className="text-sm text-muted-foreground">Catch cash flow gaps before they become critical problems.</p>
+          </div>
+          <div className="p-6 rounded-2xl bg-card border border-border shadow-sm">
+            <TrendingUp className="w-8 h-8 text-primary mb-4" />
+            <h3 className="font-bold mb-2">Unlock Growth</h3>
+            <p className="text-sm text-muted-foreground">Get actionable insights to improve profitability and scale.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
