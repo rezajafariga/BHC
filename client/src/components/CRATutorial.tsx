@@ -103,9 +103,6 @@ function TutorialStep3({ onAction }: { onAction: () => void }) {
 }
 
 function TutorialStep4({ onAction, repId }: { onAction: () => void; repId: string }) {
-  const [value, setValue] = useState("");
-  const isCorrect = value.replace(/\s/g, "") === repId.replace(/\s/g, "");
-
   return (
     <div className="text-center">
       <div className="w-16 h-16 bg-green-50 border border-green-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
@@ -113,24 +110,17 @@ function TutorialStep4({ onAction, repId }: { onAction: () => void; repId: strin
       </div>
       <h3 className="font-heading font-bold text-lg text-brand-dark mb-3">Enter Our Rep ID</h3>
       <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-        On the authorization page, enter Growth Accountants' Business Number below. Then select <strong className="text-foreground">Level 1 (View Only)</strong> access.
+        On the authorization page, you'll enter our Business Number and select <strong className="text-foreground">Level 1 (View Only)</strong> access.
       </p>
       <div className="bg-muted/50 rounded-xl p-5 border border-border">
-        <p className="text-xs text-muted-foreground mb-3">Practice entering our Rep ID:</p>
+        <p className="text-xs text-muted-foreground mb-3">Here's what you'll see:</p>
         <div className="bg-white rounded-lg border border-border p-4 space-y-3 text-left">
           <div>
             <label className="text-xs font-medium text-foreground block mb-1.5">Representative's Business Number</label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                placeholder={repId}
-                value={value}
-                onChange={e => setValue(e.target.value)}
-                className="flex-1 px-3 py-2 text-sm border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand-gold/50"
-                data-testid="tutorial-input-repid"
-              />
+            <div className="px-3 py-2.5 text-sm border border-brand-gold bg-brand-gold/5 rounded-md font-mono font-bold text-brand-dark">
+              {repId}
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1.5">Our Rep ID: <strong className="text-foreground font-mono">{repId}</strong></p>
+            <p className="text-[10px] text-muted-foreground mt-1.5">You will type this number on the CRA site</p>
           </div>
           <div>
             <label className="text-xs font-medium text-foreground block mb-1.5">Authorization Level</label>
@@ -151,11 +141,10 @@ function TutorialStep4({ onAction, repId }: { onAction: () => void; repId: strin
             size="sm"
             className="w-full bg-green-600 hover:bg-green-700 text-white text-xs"
             onClick={onAction}
-            disabled={!isCorrect}
             data-testid="tutorial-action-4"
           >
             <MousePointerClick className="w-3.5 h-3.5 mr-1.5" />
-            {isCorrect ? "Click: Confirm Authorization" : "Type the Rep ID above first"}
+            Click: Confirm Authorization
           </Button>
         </div>
       </div>
