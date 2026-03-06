@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { useLocation } from "wouter";
 import { ArrowRight, Eye, Shield, Clock } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
-import { getSessionId, updateUserDetails } from "@/lib/api";
+import { getSessionId, updateUserDetails, clearSession } from "@/lib/api";
 import { useState } from "react";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
@@ -42,7 +42,8 @@ export default function Intro() {
       });
       setLocation("/connect-cra");
     } catch {
-      setError("Something went wrong. Please try again.");
+      clearSession();
+      setLocation("/");
     } finally {
       setLoading(false);
     }

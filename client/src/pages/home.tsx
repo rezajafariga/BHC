@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight, Copy, CheckCircle2 } from "lucide-react";
-import { createSession, getSessionId } from "@/lib/api";
+import { createSession, getSessionId, getSession, clearSession } from "@/lib/api";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import logoUrl from "@assets/Logo_1772800787455.png";
@@ -20,8 +20,13 @@ export default function Home() {
 
     const existing = getSessionId();
     if (existing) {
-      setLocation("/intro");
-      return;
+      try {
+        await getSession(existing);
+        setLocation("/intro");
+        return;
+      } catch {
+        clearSession();
+      }
     }
 
     if (!email.trim() || !email.includes("@")) {
