@@ -160,7 +160,7 @@ export default function ConnectCRA() {
             size="lg" 
             className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-dark hover:bg-brand-dark/90 text-white font-bold"
             disabled={!isConnected}
-            onClick={() => setLocation("/connect-qb")}
+            onClick={() => setLocation("/3")}
             data-testid="button-continue-cra"
           >
             Continue to QuickBooks

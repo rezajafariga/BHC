@@ -20,7 +20,7 @@ export default function Home() {
     if (existing) {
       try {
         await getSession(existing);
-        setLocation("/intro");
+        setLocation("/1");
         return;
       } catch {
         clearSession();
@@ -35,7 +35,7 @@ export default function Home() {
     setLoading(true);
     try {
       await createSession({ email: email.trim() });
-      setLocation("/intro");
+      setLocation("/1");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

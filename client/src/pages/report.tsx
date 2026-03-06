@@ -44,7 +44,7 @@ export default function Report() {
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center">
           <p className="text-muted-foreground mb-4">Report not yet generated.</p>
-          <Button onClick={() => setLocation("/connect-qb")} data-testid="button-go-back">
+          <Button onClick={() => setLocation("/3")} data-testid="button-go-back">
             Go Back
           </Button>
         </div>

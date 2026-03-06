@@ -40,7 +40,7 @@ export default function Intro() {
         businessNumber: businessNumber.trim(),
         companyName: companyName.trim(),
       });
-      setLocation("/connect-cra");
+      setLocation("/2");
     } catch {
       clearSession();
       setLocation("/");

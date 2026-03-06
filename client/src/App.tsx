@@ -18,10 +18,10 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/intro" component={Intro} />
-      <Route path="/connect-cra" component={ConnectCRA} />
-      <Route path="/connect-qb" component={ConnectQB} />
-      <Route path="/report" component={Report} />
+      <Route path="/1" component={Intro} />
+      <Route path="/2" component={ConnectCRA} />
+      <Route path="/3" component={ConnectQB} />
+      <Route path="/4" component={Report} />
       <Route path="/admin" component={AdminLogin} />
       <Route path="/admin/dashboard" component={AdminDashboard} />
       <Route component={NotFound} />

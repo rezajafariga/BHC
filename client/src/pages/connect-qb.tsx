@@ -38,7 +38,7 @@ export default function ConnectQB() {
     try {
       await new Promise(r => setTimeout(r, 2000));
       await generateReport(sessionId);
-      setLocation("/report");
+      setLocation("/4");
     } catch {
       setIsGenerating(false);
     }
