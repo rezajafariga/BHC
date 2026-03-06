@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight, Copy, CheckCircle2 } from "lucide-react";
+import { PlayCircle, ShieldCheck, ArrowRight, Clock, DollarSign, Search, TrendingUp, Eye, Lock, ChevronRight, CheckCircle2 } from "lucide-react";
 import { createSession, getSessionId, getSession, clearSession } from "@/lib/api";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
-  const [credentials, setCredentials] = useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,22 +35,13 @@ export default function Home() {
 
     setLoading(true);
     try {
-      const user = await createSession({ email: email.trim() });
-      setCredentials({ email: user.email, password: user.password });
+      await createSession({ email: email.trim() });
+      setSubmitted(true);
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleCopyCredentials = async () => {
-    if (!credentials) return;
-    try {
-      await navigator.clipboard.writeText(`Email: ${credentials.email}\nPassword: ${credentials.password}`);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
   };
 
   const handleContinue = () => {
@@ -93,7 +83,7 @@ export default function Home() {
 
           {/* Email CTA */}
           <div className="max-w-sm mx-auto mb-6">
-            {!credentials ? (
+            {!submitted ? (
               <form onSubmit={handleStart} className="space-y-3">
                 <Input
                   type="email"
@@ -122,31 +112,10 @@ export default function Home() {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="bg-green-50 border border-green-200 rounded-xl p-5 text-left">
-                  <div className="flex items-center gap-2 mb-3">
-                    <CheckCircle2 className="w-5 h-5 text-green-600" />
-                    <h3 className="font-heading font-bold text-green-800">Your account is ready!</h3>
-                  </div>
-                  <p className="text-sm text-green-700 mb-4">Save these credentials to check your report progress anytime:</p>
-                  <div className="bg-white rounded-lg p-4 border border-green-100 space-y-2 font-mono text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Email:</span>
-                      <span className="font-medium" data-testid="text-cred-email">{credentials.email}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-muted-foreground">Password:</span>
-                      <span className="font-medium" data-testid="text-cred-password">{credentials.password}</span>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-3 w-full text-green-700 border-green-200 hover:bg-green-50"
-                    onClick={handleCopyCredentials}
-                    data-testid="button-copy-credentials"
-                  >
-                    {copied ? <><CheckCircle2 className="w-4 h-4 mr-2" /> Copied!</> : <><Copy className="w-4 h-4 mr-2" /> Copy Credentials</>}
-                  </Button>
+                <div className="bg-green-50 border border-green-200 rounded-xl p-5 text-center">
+                  <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-3" />
+                  <h3 className="font-heading font-bold text-green-800 mb-2">You're all set!</h3>
+                  <p className="text-sm text-green-700">We've sent you an email with your login credentials so you can check your report progress anytime.</p>
                 </div>
                 <Button
                   size="lg"
@@ -162,7 +131,7 @@ export default function Home() {
           </div>
 
           {/* Trust indicators */}
-          {!credentials && (
+          {!submitted && (
             <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground mb-16">
               <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> 5 minutes</span>
               <span className="flex items-center gap-1"><ShieldCheck className="w-3.5 h-3.5" /> Bank-level security</span>
