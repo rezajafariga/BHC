@@ -5,13 +5,21 @@ import { ExternalLink, Info, Check, Shield, Eye, Clock } from "lucide-react";
 import { useState } from "react";
 import { connectCRA as apiConnectCRA, getSessionId } from "@/lib/api";
 
+const CRA_LOGIN_URL = "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html";
+
 export default function ConnectCRA() {
   const [, setLocation] = useLocation();
-  const [isConnecting, setIsConnecting] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [hasOpenedCRA, setHasOpenedCRA] = useState(false);
 
-  const handleConnect = async () => {
-    setIsConnecting(true);
+  const handleOpenCRA = () => {
+    window.open(CRA_LOGIN_URL, "_blank", "noopener,noreferrer");
+    setHasOpenedCRA(true);
+  };
+
+  const handleConfirm = async () => {
+    setIsConfirming(true);
     const sessionId = getSessionId();
     if (!sessionId) {
       setLocation("/");
@@ -23,7 +31,7 @@ export default function ConnectCRA() {
       setIsConnected(true);
     } catch {
     } finally {
-      setIsConnecting(false);
+      setIsConfirming(false);
     }
   };
 
@@ -102,25 +110,34 @@ export default function ConnectCRA() {
         </div>
 
         <div className="mt-auto space-y-3">
+          <Button 
+            size="lg" 
+            className="w-full h-14 text-lg rounded-xl shadow-soft bg-red-600 hover:bg-red-700 text-white font-bold"
+            onClick={handleOpenCRA}
+            disabled={isConnected}
+            data-testid="button-open-cra"
+          >
+            {isConnected ? (
+              <><Check className="mr-2 w-5 h-5" /> CRA Website Opened</>
+            ) : (
+              <>Open CRA Login <ExternalLink className="ml-2 w-4 h-4" /></>
+            )}
+          </Button>
+
           {!isConnected ? (
             <Button 
               size="lg" 
-              className="w-full h-14 text-lg rounded-xl shadow-soft"
-              variant="outline"
-              onClick={handleConnect}
-              disabled={isConnecting}
-              data-testid="button-connect-cra"
+              className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
+              onClick={handleConfirm}
+              disabled={!hasOpenedCRA || isConfirming}
+              data-testid="button-confirm-cra"
             >
-              {isConnecting ? "Verifying access..." : (
-                <>
-                  I've Authorized CRA Access <Check className="ml-2 w-4 h-4" />
-                </>
-              )}
+              {isConfirming ? "Verifying access..." : "I've Authorized Access"}
             </Button>
           ) : (
             <Button 
               size="lg" 
-              className="w-full h-14 text-lg rounded-xl bg-green-600 hover:bg-green-700 text-white"
+              className="w-full h-14 text-lg rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold"
               disabled
               data-testid="status-cra-connected"
             >
@@ -130,7 +147,7 @@ export default function ConnectCRA() {
 
           <Button 
             size="lg" 
-            className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
+            className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-dark hover:bg-brand-dark/90 text-white font-bold"
             disabled={!isConnected}
             onClick={() => setLocation("/connect-qb")}
             data-testid="button-continue-cra"
