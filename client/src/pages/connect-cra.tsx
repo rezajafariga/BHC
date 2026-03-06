@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
-import { ExternalLink, Info, Check, Shield, Eye, Clock } from "lucide-react";
+import { ExternalLink, Info, Check, Shield, Eye, Clock, PlayCircle } from "lucide-react";
 import { useState } from "react";
 import { connectCRA as apiConnectCRA, getSessionId } from "@/lib/api";
 
@@ -59,6 +59,17 @@ export default function ConnectCRA() {
           <span className="flex items-center gap-1"><Shield className="w-3.5 h-3.5 text-brand-gold" /> Encrypted</span>
           <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5 text-brand-gold" /> Read-only</span>
           <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-brand-gold" /> 2 minutes</span>
+        </div>
+
+        {/* Video walkthrough */}
+        <div className="w-full relative aspect-video bg-brand-dark rounded-2xl overflow-hidden mb-6 shadow-md group cursor-pointer border border-brand-gold/20" data-testid="video-cra-walkthrough">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-brand-dark/60 to-brand-dark/90">
+            <div className="w-14 h-14 bg-brand-gold rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform mb-3">
+              <PlayCircle className="w-7 h-7 text-brand-dark ml-0.5" />
+            </div>
+            <p className="text-white font-heading font-bold text-sm">Watch: How to authorize CRA access</p>
+            <p className="text-white/60 text-xs mt-1">Step-by-step walkthrough on your phone</p>
+          </div>
         </div>
 
         <div className="bg-brand-gold/10 border border-brand-gold/20 rounded-xl p-4 mb-8 flex gap-3 text-brand-dark">
