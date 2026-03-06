@@ -14,11 +14,29 @@ export interface IStorage {
 
 function generateMockReport(): ReportData {
   return {
-    healthScore: 75,
+    healthScore: 68,
+    cashRecovery: {
+      totalRecoverable: 18650,
+      items: [
+        { category: "Missed SR&ED tax credit (2023)", amount: 8200 },
+        { category: "Overpaid GST remittance (Q2–Q3 2024)", amount: 3450 },
+        { category: "Unclaimed CCA on equipment purchases", amount: 4800 },
+        { category: "Missed home office deduction", amount: 2200 },
+      ],
+    },
+    cashLeaks: {
+      totalLeaking: 9840,
+      items: [
+        { category: "Unused software subscriptions (3 found)", amount: 4200 },
+        { category: "Duplicate insurance coverage", amount: 2400 },
+        { category: "Overpaying on merchant processing fees", amount: 1800 },
+        { category: "Manual processes that could be automated", amount: 1440 },
+      ],
+    },
     cashFlowRisk: {
       level: "high",
       overdueAmount: 12450,
-      description: "You have $12,450 in invoices overdue by more than 60 days. This is impacting your working capital.",
+      description: "You have $12,450 in invoices overdue by more than 60 days. This is directly reducing your available working capital.",
     },
     taxSavings: {
       estimatedAmount: 4200,
@@ -33,14 +51,18 @@ function generateMockReport(): ReportData {
       { name: "Jun", revenue: 47000, expenses: 26000 },
       { name: "Jul", revenue: 51000, expenses: 29000 },
     ],
-    growthOpportunities: [
+    futureOpportunities: [
       {
-        title: "Reduce Cost of Goods Sold",
-        description: "Your COGS has increased by 14% year-over-year while revenue grew 8%. Renegotiating vendor contracts could improve margins.",
+        title: "Tax planning restructure",
+        description: "Incorporating or adjusting your fiscal year-end could reduce your effective tax rate by an estimated 4–6%.",
       },
       {
-        title: "Service Subscription Model",
-        description: "Only 12% of your revenue is recurring. Creating a retainer/subscription model for top clients could stabilize cash flow.",
+        title: "Smarter expense structure",
+        description: "Moving some personal vehicle and phone expenses through the business with proper documentation could save $3,200/year.",
+      },
+      {
+        title: "Operational efficiency",
+        description: "Automating invoicing and job costing could free up 8+ hours per week and reduce billing errors.",
       },
     ],
   };

@@ -27,6 +27,20 @@ export type HealthCheckUser = typeof healthCheckUsers.$inferSelect;
 
 export const reportDataSchema = z.object({
   healthScore: z.number(),
+  cashRecovery: z.object({
+    totalRecoverable: z.number(),
+    items: z.array(z.object({
+      category: z.string(),
+      amount: z.number(),
+    })),
+  }),
+  cashLeaks: z.object({
+    totalLeaking: z.number(),
+    items: z.array(z.object({
+      category: z.string(),
+      amount: z.number(),
+    })),
+  }),
   cashFlowRisk: z.object({
     level: z.enum(["low", "medium", "high"]),
     overdueAmount: z.number(),
@@ -41,7 +55,7 @@ export const reportDataSchema = z.object({
     revenue: z.number(),
     expenses: z.number(),
   })),
-  growthOpportunities: z.array(z.object({
+  futureOpportunities: z.array(z.object({
     title: z.string(),
     description: z.string(),
   })),
