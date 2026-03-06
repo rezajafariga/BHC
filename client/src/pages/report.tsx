@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getSession, getSessionId } from "@/lib/api";
 import { useLocation } from "wouter";
 import type { ReportData } from "@shared/schema";
+import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function Report() {
   const [, setLocation] = useLocation();
@@ -29,7 +30,7 @@ export default function Report() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <Loader2 className="w-8 h-8 animate-spin text-brand-gold mx-auto mb-4" />
           <p className="text-muted-foreground">Loading your report...</p>
         </div>
       </div>
@@ -53,36 +54,39 @@ export default function Report() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      <header className="px-4 py-4 flex items-center justify-between border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <h2 className="font-heading font-bold text-lg">Health Report</h2>
-        <Button variant="ghost" size="sm" className="h-8 rounded-full" data-testid="button-download-pdf">
+      <header className="px-4 py-4 flex items-center justify-between border-b border-border bg-brand-dark sticky top-0 z-10">
+        <div className="flex items-center gap-2">
+          <img src={logoUrl} alt="Growth Accountants" className="h-8 w-8 rounded-full" />
+          <h2 className="font-heading font-bold text-lg text-white">Health Report</h2>
+        </div>
+        <Button variant="ghost" size="sm" className="h-8 rounded-full text-white hover:bg-white/10" data-testid="button-download-pdf">
           <Download className="w-4 h-4 mr-2" /> PDF
         </Button>
       </header>
 
       <main className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
         
-        <Card className="border-border shadow-card bg-gradient-to-br from-card to-blue-50/30" data-testid="card-health-score">
+        <Card className="border-brand-gold/20 shadow-card bg-gradient-to-br from-brand-dark to-brand-dark/90 text-white" data-testid="card-health-score">
           <CardContent className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="text-center md:text-left">
-              <h1 className="text-2xl md:text-3xl font-bold mb-2">Your Financial Health</h1>
-              <p className="text-muted-foreground">Based on your CRA & QuickBooks data</p>
+              <h1 className="text-2xl md:text-3xl font-heading font-bold mb-2">Your Financial Health</h1>
+              <p className="text-white/70">Based on your CRA & QuickBooks data</p>
             </div>
             
             <div className="relative w-32 h-32 flex items-center justify-center shrink-0">
               <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" className="text-muted/30" />
+                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" className="text-white/20" />
                 <circle 
-                  cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" 
-                  className="text-primary" 
+                  cx="50" cy="50" r="45" fill="none" strokeWidth="10" 
+                  stroke="#F5A503"
                   strokeDasharray="283" 
                   strokeDashoffset={283 - (283 * report.healthScore / 100)} 
                   strokeLinecap="round" 
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-bold font-heading" data-testid="text-health-score">{report.healthScore}</span>
-                <span className="text-xs text-muted-foreground font-medium">/ 100</span>
+                <span className="text-3xl font-bold font-heading text-brand-gold" data-testid="text-health-score">{report.healthScore}</span>
+                <span className="text-xs text-white/60 font-medium">/ 100</span>
               </div>
             </div>
           </CardContent>
@@ -93,7 +97,7 @@ export default function Report() {
           <Card className="border-red-100 shadow-sm overflow-hidden" data-testid="card-cashflow-risk">
             <div className="h-1 bg-red-500 w-full" />
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2">
+              <CardTitle className="text-lg flex items-center gap-2 font-heading">
                 <AlertTriangle className="w-5 h-5 text-red-500" />
                 Cash Flow Risk
               </CardTitle>
@@ -112,7 +116,7 @@ export default function Report() {
           <Card className="border-green-100 shadow-sm overflow-hidden" data-testid="card-tax-savings">
             <div className="h-1 bg-green-500 w-full" />
             <CardHeader className="pb-2">
-              <CardTitle className="text-lg flex items-center gap-2">
+              <CardTitle className="text-lg flex items-center gap-2 font-heading">
                 <PiggyBank className="w-5 h-5 text-green-500" />
                 Tax Savings
               </CardTitle>
@@ -131,8 +135,8 @@ export default function Report() {
 
         <Card className="border-border shadow-sm" data-testid="card-profitability">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
+            <CardTitle className="text-lg flex items-center gap-2 font-heading">
+              <TrendingUp className="w-5 h-5 text-brand-gold" />
               Profitability Trends
             </CardTitle>
           </CardHeader>
@@ -142,8 +146,8 @@ export default function Report() {
                 <AreaChart data={report.profitability} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#F5A503" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="#F5A503" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
@@ -152,13 +156,13 @@ export default function Report() {
                   <Tooltip 
                     contentStyle={{ borderRadius: '8px', border: '1px solid hsl(var(--border))', boxShadow: 'var(--shadow-md)' }}
                   />
-                  <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
+                  <Area type="monotone" dataKey="revenue" stroke="#F5A503" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
             <div className="mt-4 flex items-center gap-4 text-sm">
               <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-primary" />
+                <div className="w-3 h-3 rounded-full bg-brand-gold" />
                 <span className="text-muted-foreground">Revenue</span>
               </div>
             </div>
@@ -167,8 +171,8 @@ export default function Report() {
 
         <Card className="border-border shadow-sm" data-testid="card-growth">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Lightbulb className="w-5 h-5 text-amber-500" />
+            <CardTitle className="text-lg flex items-center gap-2 font-heading">
+              <Lightbulb className="w-5 h-5 text-brand-gold" />
               Growth Opportunities
             </CardTitle>
           </CardHeader>
@@ -176,7 +180,7 @@ export default function Report() {
             {report.growthOpportunities.map((opp, i) => (
               <div key={i} className="p-4 rounded-xl bg-muted/50 flex gap-4" data-testid={`card-opportunity-${i}`}>
                 <div className="bg-background w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm">
-                  {i === 0 ? <TrendingDown className="w-5 h-5 text-amber-500" /> : <TrendingUp className="w-5 h-5 text-blue-500" />}
+                  {i === 0 ? <TrendingDown className="w-5 h-5 text-brand-gold" /> : <TrendingUp className="w-5 h-5 text-brand-dark" />}
                 </div>
                 <div>
                   <h4 className="font-bold text-sm mb-1">{opp.title}</h4>

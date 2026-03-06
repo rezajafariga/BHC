@@ -23,7 +23,6 @@ export default function ConnectQB() {
       await apiConnectQB(sessionId);
       setIsConnected(true);
     } catch {
-      // handle error
     } finally {
       setIsConnecting(false);
     }
@@ -47,25 +46,25 @@ export default function ConnectQB() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col pb-24">
-      <header className="px-6 py-6 flex items-center justify-center border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <h2 className="font-heading font-bold text-lg">Connect QuickBooks</h2>
+      <header className="px-6 py-4 flex items-center justify-center border-b border-border bg-brand-dark sticky top-0 z-10">
+        <h2 className="font-heading font-bold text-lg text-white">Connect QuickBooks</h2>
       </header>
 
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <StepIndicator currentStep={2} className="mb-8" />
 
         <div className="mb-10 text-center mt-4">
-          <div className="w-16 h-16 bg-green-100 text-green-700 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold text-3xl" data-testid="icon-qb">
+          <div className="w-16 h-16 bg-green-100 text-green-700 rounded-2xl flex items-center justify-center mx-auto mb-4 font-heading font-bold text-3xl" data-testid="icon-qb">
             qb
           </div>
-          <h1 className="text-2xl font-bold mb-2" data-testid="text-qb-title">Link QuickBooks Online</h1>
+          <h1 className="text-2xl font-heading font-bold mb-2 text-brand-dark" data-testid="text-qb-title">Link QuickBooks Online</h1>
           <p className="text-muted-foreground text-sm">
             We will securely analyze your bookkeeping data to generate cash flow insights and profitability metrics.
           </p>
         </div>
 
         <div className="bg-card border border-border rounded-xl p-6 mb-8 text-center shadow-sm">
-          <h3 className="font-bold mb-2">What we look at:</h3>
+          <h3 className="font-heading font-bold mb-2">What we look at:</h3>
           <ul className="text-sm text-muted-foreground space-y-2 text-left w-max mx-auto">
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Income & Expenses (P&L)</li>
             <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-500" /> Balance Sheet metrics</li>
@@ -102,7 +101,7 @@ export default function ConnectQB() {
 
           <Button 
             size="lg" 
-            className="w-full h-14 text-lg rounded-xl shadow-soft"
+            className="w-full h-14 text-lg rounded-xl shadow-soft bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
             disabled={!isConnected || isGenerating}
             onClick={handleGenerate}
             data-testid="button-generate-report"

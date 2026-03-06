@@ -14,7 +14,8 @@ export default function Intro() {
     setLoading(true);
     try {
       if (!getSessionId()) {
-        await createSession();
+        setLocation("/");
+        return;
       }
       setLocation("/connect-cra");
     } catch {
@@ -24,13 +25,13 @@ export default function Intro() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col pb-24">
-      <header className="px-6 py-6 flex items-center justify-center border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-        <h2 className="font-heading font-bold text-lg">Setup Process</h2>
+      <header className="px-6 py-4 flex items-center justify-center border-b border-border bg-brand-dark sticky top-0 z-10">
+        <h2 className="font-heading font-bold text-lg text-white">Setup Process</h2>
       </header>
 
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-3" data-testid="text-intro-title">How it works</h1>
+          <h1 className="text-3xl font-heading font-bold mb-3 text-brand-dark" data-testid="text-intro-title">How it works</h1>
           <p className="text-muted-foreground">
             To generate your custom health report, we need to securely connect to your financial accounts. We use bank-level encryption and only have read-only access.
           </p>
@@ -45,7 +46,7 @@ export default function Intro() {
                 <Circle className="w-6 h-6 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-bold mb-1">1. Connect CRA</h3>
+                <h3 className="font-heading font-bold mb-1">1. Connect CRA</h3>
                 <p className="text-sm text-muted-foreground">Securely link your Canada Revenue Agency account for tax analysis.</p>
               </div>
             </CardContent>
@@ -57,7 +58,7 @@ export default function Intro() {
                 <Circle className="w-6 h-6 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-bold mb-1">2. Connect QuickBooks</h3>
+                <h3 className="font-heading font-bold mb-1">2. Connect QuickBooks</h3>
                 <p className="text-sm text-muted-foreground">Link your accounting software for cash flow and profitability insights.</p>
               </div>
             </CardContent>
@@ -69,7 +70,7 @@ export default function Intro() {
                 <Circle className="w-6 h-6 text-muted-foreground" />
               </div>
               <div>
-                <h3 className="font-bold mb-1">3. Generate Health Report</h3>
+                <h3 className="font-heading font-bold mb-1">3. Generate Health Report</h3>
                 <p className="text-sm text-muted-foreground">Get your free, actionable business health dashboard instantly.</p>
               </div>
             </CardContent>
@@ -84,7 +85,7 @@ export default function Intro() {
         <div className="mt-auto">
           <Button 
             size="lg" 
-            className="w-full h-14 text-lg rounded-xl shadow-soft group"
+            className="w-full h-14 text-lg rounded-xl shadow-soft group bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
             onClick={handleContinue}
             disabled={loading}
             data-testid="button-continue-intro"

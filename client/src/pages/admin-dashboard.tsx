@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { getAdminUsers, checkAdminAuth, adminLogout } from "@/lib/api";
 import { useEffect, useState } from "react";
 import type { HealthCheckUser } from "@shared/schema";
+import logoUrl from "@assets/Logo_1772800787455.png";
 
 function stepLabel(step: string): string {
   const labels: Record<string, string> = {
@@ -59,7 +60,7 @@ export default function AdminDashboard() {
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        <Loader2 className="w-6 h-6 animate-spin text-brand-gold" />
       </div>
     );
   }
@@ -70,9 +71,12 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="px-6 py-4 border-b border-border bg-card flex items-center justify-between sticky top-0 z-10">
-        <h1 className="font-bold text-lg">Admin Dashboard</h1>
-        <Button variant="ghost" size="sm" onClick={handleLogout} data-testid="button-logout">
+      <header className="px-6 py-4 border-b border-border bg-brand-dark flex items-center justify-between sticky top-0 z-10">
+        <div className="flex items-center gap-3">
+          <img src={logoUrl} alt="Growth Accountants" className="h-8 w-8 rounded-full" />
+          <h1 className="font-heading font-bold text-lg text-white">Admin Dashboard</h1>
+        </div>
+        <Button variant="ghost" size="sm" onClick={handleLogout} className="text-white hover:bg-white/10" data-testid="button-logout">
           <LogOut className="w-4 h-4 mr-2" /> Logout
         </Button>
       </header>
@@ -81,8 +85,8 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="border-border shadow-sm" data-testid="card-stat-total">
             <CardContent className="p-5 flex items-center gap-4">
-              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                <Users className="w-5 h-5 text-primary" />
+              <div className="w-10 h-10 bg-brand-gold/10 rounded-full flex items-center justify-center">
+                <Users className="w-5 h-5 text-brand-gold" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{totalUsers}</p>
@@ -103,8 +107,8 @@ export default function AdminDashboard() {
           </Card>
           <Card className="border-border shadow-sm" data-testid="card-stat-active">
             <CardContent className="p-5 flex items-center gap-4">
-              <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
-                <Clock className="w-5 h-5 text-amber-600" />
+              <div className="w-10 h-10 bg-brand-gold/10 rounded-full flex items-center justify-center">
+                <Clock className="w-5 h-5 text-brand-gold" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{activeUsers}</p>
@@ -116,7 +120,7 @@ export default function AdminDashboard() {
 
         <Card className="border-border shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg">Health Check Users</CardTitle>
+            <CardTitle className="text-lg font-heading">Health Check Users</CardTitle>
             <Button 
               variant="ghost" 
               size="sm" 
@@ -129,7 +133,7 @@ export default function AdminDashboard() {
           <CardContent>
             {isLoading ? (
               <div className="py-8 text-center">
-                <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
+                <Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" />
               </div>
             ) : users.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground" data-testid="text-no-users">

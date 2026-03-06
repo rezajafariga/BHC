@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { adminLogin } from "@/lib/api";
+import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function AdminLogin() {
   const [, setLocation] = useLocation();
@@ -33,13 +34,11 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <Card className="w-full max-w-sm border-border shadow-md">
+    <div className="min-h-screen bg-brand-dark flex items-center justify-center p-6">
+      <Card className="w-full max-w-sm border-brand-gold/20 shadow-lg bg-white">
         <CardHeader className="text-center">
-          <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-3">
-            <Lock className="w-6 h-6 text-primary" />
-          </div>
-          <CardTitle className="text-xl">Admin Login</CardTitle>
+          <img src={logoUrl} alt="Growth Accountants" className="h-16 w-16 rounded-full mx-auto mb-3" />
+          <CardTitle className="text-xl font-heading text-brand-dark">Admin Login</CardTitle>
           <CardDescription>Sign in to access the admin dashboard</CardDescription>
         </CardHeader>
         <CardContent>
@@ -68,7 +67,7 @@ export default function AdminLogin() {
             {error && <p className="text-sm text-destructive" data-testid="text-login-error">{error}</p>}
             <Button 
               type="submit" 
-              className="w-full h-11 rounded-xl"
+              className="w-full h-11 rounded-xl bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
               disabled={loading}
               data-testid="button-admin-login"
             >
