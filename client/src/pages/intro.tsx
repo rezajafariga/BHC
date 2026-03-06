@@ -1,10 +1,27 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Link } from "wouter";
-import { ArrowRight, CheckCircle2, Circle, Lock } from "lucide-react";
+import { useLocation } from "wouter";
+import { ArrowRight, Circle, Lock } from "lucide-react";
 import StepIndicator from "@/components/StepIndicator";
+import { createSession, getSessionId } from "@/lib/api";
+import { useState } from "react";
 
 export default function Intro() {
+  const [, setLocation] = useLocation();
+  const [loading, setLoading] = useState(false);
+
+  const handleContinue = async () => {
+    setLoading(true);
+    try {
+      if (!getSessionId()) {
+        await createSession();
+      }
+      setLocation("/connect-cra");
+    } catch {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col pb-24">
       <header className="px-6 py-6 flex items-center justify-center border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
@@ -13,7 +30,7 @@ export default function Intro() {
 
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-3">How it works</h1>
+          <h1 className="text-3xl font-bold mb-3" data-testid="text-intro-title">How it works</h1>
           <p className="text-muted-foreground">
             To generate your custom health report, we need to securely connect to your financial accounts. We use bank-level encryption and only have read-only access.
           </p>
@@ -21,8 +38,8 @@ export default function Intro() {
 
         <StepIndicator currentStep={0} />
 
-        <div className="space-y-4 mb-12">
-          <Card className="border-border shadow-sm">
+        <div className="space-y-4 mb-12 mt-12">
+          <Card className="border-border shadow-sm" data-testid="card-step-cra">
             <CardContent className="p-4 flex items-start gap-4">
               <div className="mt-1">
                 <Circle className="w-6 h-6 text-muted-foreground" />
@@ -34,7 +51,7 @@ export default function Intro() {
             </CardContent>
           </Card>
           
-          <Card className="border-border shadow-sm">
+          <Card className="border-border shadow-sm" data-testid="card-step-qb">
             <CardContent className="p-4 flex items-start gap-4">
               <div className="mt-1">
                 <Circle className="w-6 h-6 text-muted-foreground" />
@@ -46,7 +63,7 @@ export default function Intro() {
             </CardContent>
           </Card>
 
-          <Card className="border-border shadow-sm">
+          <Card className="border-border shadow-sm" data-testid="card-step-report">
             <CardContent className="p-4 flex items-start gap-4">
               <div className="mt-1">
                 <Circle className="w-6 h-6 text-muted-foreground" />
@@ -65,12 +82,16 @@ export default function Intro() {
         </div>
 
         <div className="mt-auto">
-          <Link href="/connect-cra">
-            <Button size="lg" className="w-full h-14 text-lg rounded-xl shadow-soft group">
-              Continue
-              <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </Link>
+          <Button 
+            size="lg" 
+            className="w-full h-14 text-lg rounded-xl shadow-soft group"
+            onClick={handleContinue}
+            disabled={loading}
+            data-testid="button-continue-intro"
+          >
+            {loading ? "Setting up..." : "Continue"}
+            {!loading && <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />}
+          </Button>
         </div>
       </main>
     </div>

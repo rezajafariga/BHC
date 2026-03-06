@@ -6,11 +6,54 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  app.post("/api/health-checks", async (_req, res) => {
+    const hc = await storage.createHealthCheck();
+    res.status(201).json(hc);
+  });
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/health-checks/:id", async (req, res) => {
+    const hc = await storage.getHealthCheck(req.params.id);
+    if (!hc) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(hc);
+  });
+
+  app.post("/api/health-checks/:id/connect-cra", async (req, res) => {
+    const hc = await storage.connectCRA(req.params.id);
+    if (!hc) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(hc);
+  });
+
+  app.post("/api/health-checks/:id/connect-qb", async (req, res) => {
+    const hc = await storage.connectQB(req.params.id);
+    if (!hc) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(hc);
+  });
+
+  app.post("/api/health-checks/:id/generate-report", async (req, res) => {
+    const hc = await storage.generateReport(req.params.id);
+    if (!hc) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(hc);
+  });
+
+  app.patch("/api/health-checks/:id/step", async (req, res) => {
+    const { step } = req.body;
+    if (typeof step !== "number") {
+      return res.status(400).json({ message: "Step must be a number" });
+    }
+    const hc = await storage.updateStep(req.params.id, step);
+    if (!hc) {
+      return res.status(404).json({ message: "Health check not found" });
+    }
+    res.json(hc);
+  });
 
   return httpServer;
 }

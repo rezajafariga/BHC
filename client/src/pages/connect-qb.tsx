@@ -1,20 +1,48 @@
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
 import { ExternalLink, Check } from "lucide-react";
 import { useState } from "react";
+import { connectQB as apiConnectQB, generateReport, getSessionId } from "@/lib/api";
 
 export default function ConnectQB() {
+  const [, setLocation] = useLocation();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
-  const handleConnect = () => {
+  const handleConnect = async () => {
     setIsConnecting(true);
-    // Simulate connection delay
-    setTimeout(() => {
-      setIsConnecting(false);
+    const sessionId = getSessionId();
+    if (!sessionId) {
+      setLocation("/");
+      return;
+    }
+    try {
+      await new Promise(r => setTimeout(r, 1500));
+      await apiConnectQB(sessionId);
       setIsConnected(true);
-    }, 2000);
+    } catch {
+      // handle error
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    const sessionId = getSessionId();
+    if (!sessionId) {
+      setLocation("/");
+      return;
+    }
+    try {
+      await new Promise(r => setTimeout(r, 2000));
+      await generateReport(sessionId);
+      setLocation("/report");
+    } catch {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -26,11 +54,11 @@ export default function ConnectQB() {
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <StepIndicator currentStep={2} className="mb-8" />
 
-        <div className="mb-10 text-center">
-          <div className="w-16 h-16 bg-green-100 text-green-700 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold text-3xl">
+        <div className="mb-10 text-center mt-4">
+          <div className="w-16 h-16 bg-green-100 text-green-700 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold text-3xl" data-testid="icon-qb">
             qb
           </div>
-          <h1 className="text-2xl font-bold mb-2">Link QuickBooks Online</h1>
+          <h1 className="text-2xl font-bold mb-2" data-testid="text-qb-title">Link QuickBooks Online</h1>
           <p className="text-muted-foreground text-sm">
             We will securely analyze your bookkeeping data to generate cash flow insights and profitability metrics.
           </p>
@@ -53,6 +81,7 @@ export default function ConnectQB() {
               className="w-full h-14 text-lg rounded-xl shadow-soft bg-[#2ca01c] hover:bg-[#238016] text-white border-0"
               onClick={handleConnect}
               disabled={isConnecting}
+              data-testid="button-connect-qb"
             >
               {isConnecting ? "Authenticating..." : (
                 <>
@@ -65,20 +94,21 @@ export default function ConnectQB() {
               size="lg" 
               className="w-full h-14 text-lg rounded-xl bg-green-600 hover:bg-green-700 text-white"
               disabled
+              data-testid="status-qb-connected"
             >
               <Check className="mr-2 w-5 h-5" /> Connected Successfully
             </Button>
           )}
 
-          <Link href="/report">
-            <Button 
-              size="lg" 
-              className="w-full h-14 text-lg rounded-xl shadow-soft"
-              disabled={!isConnected}
-            >
-              Generate Health Report
-            </Button>
-          </Link>
+          <Button 
+            size="lg" 
+            className="w-full h-14 text-lg rounded-xl shadow-soft"
+            disabled={!isConnected || isGenerating}
+            onClick={handleGenerate}
+            data-testid="button-generate-report"
+          >
+            {isGenerating ? "Generating report..." : "Generate Health Report"}
+          </Button>
         </div>
       </main>
     </div>

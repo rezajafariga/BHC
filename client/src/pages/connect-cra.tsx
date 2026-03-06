@@ -1,20 +1,31 @@
 import { Button } from "@/components/ui/button";
-import { Link } from "wouter";
+import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
 import { ExternalLink, Info, Check } from "lucide-react";
 import { useState } from "react";
+import { connectCRA as apiConnectCRA, getSessionId } from "@/lib/api";
 
 export default function ConnectCRA() {
+  const [, setLocation] = useLocation();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
 
-  const handleConnect = () => {
+  const handleConnect = async () => {
     setIsConnecting(true);
-    // Simulate connection delay
-    setTimeout(() => {
-      setIsConnecting(false);
+    const sessionId = getSessionId();
+    if (!sessionId) {
+      setLocation("/");
+      return;
+    }
+    try {
+      await new Promise(r => setTimeout(r, 1500));
+      await apiConnectCRA(sessionId);
       setIsConnected(true);
-    }, 2000);
+    } catch {
+      // handle error
+    } finally {
+      setIsConnecting(false);
+    }
   };
 
   return (
@@ -26,11 +37,11 @@ export default function ConnectCRA() {
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <StepIndicator currentStep={1} className="mb-8" />
 
-        <div className="mb-8 text-center">
-          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold text-2xl">
+        <div className="mb-8 text-center mt-4">
+          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 font-bold text-2xl" data-testid="icon-cra">
             CRA
           </div>
-          <h1 className="text-2xl font-bold mb-2">Authorize CRA Access</h1>
+          <h1 className="text-2xl font-bold mb-2" data-testid="text-cra-title">Authorize CRA Access</h1>
           <p className="text-muted-foreground text-sm">
             We need read-only access to your CRA account to analyze your tax standings and find potential deductions.
           </p>
@@ -43,29 +54,28 @@ export default function ConnectCRA() {
           </p>
         </div>
 
-        {/* Mockup Steps */}
-        <div className="space-y-6 mb-12 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
-          <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 font-bold z-10">
+        <div className="space-y-6 mb-12 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+          <div className="relative flex items-center justify-between group is-active">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 font-bold z-10">
               1
             </div>
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
               <p className="text-sm font-medium">Click "Sign in with a Sign-In Partner"</p>
             </div>
           </div>
-          <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 font-bold z-10">
+          <div className="relative flex items-center justify-between group is-active">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 font-bold z-10">
               2
             </div>
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
               <p className="text-sm font-medium">Log in using your bank credentials</p>
             </div>
           </div>
-          <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 font-bold z-10">
+          <div className="relative flex items-center justify-between group is-active">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-primary bg-background text-primary shadow shrink-0 font-bold z-10">
               3
             </div>
-            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
               <p className="text-sm font-medium">Click "I Agree" to authorize HealthCheck</p>
             </div>
           </div>
@@ -79,6 +89,7 @@ export default function ConnectCRA() {
               variant="outline"
               onClick={handleConnect}
               disabled={isConnecting}
+              data-testid="button-connect-cra"
             >
               {isConnecting ? "Connecting..." : (
                 <>
@@ -91,20 +102,21 @@ export default function ConnectCRA() {
               size="lg" 
               className="w-full h-14 text-lg rounded-xl bg-green-600 hover:bg-green-700 text-white"
               disabled
+              data-testid="status-cra-connected"
             >
               <Check className="mr-2 w-5 h-5" /> Access Granted
             </Button>
           )}
 
-          <Link href="/connect-qb">
-            <Button 
-              size="lg" 
-              className="w-full h-14 text-lg rounded-xl shadow-soft"
-              disabled={!isConnected}
-            >
-              Continue after access is granted
-            </Button>
-          </Link>
+          <Button 
+            size="lg" 
+            className="w-full h-14 text-lg rounded-xl shadow-soft"
+            disabled={!isConnected}
+            onClick={() => setLocation("/connect-qb")}
+            data-testid="button-continue-cra"
+          >
+            Continue after access is granted
+          </Button>
         </div>
       </main>
     </div>

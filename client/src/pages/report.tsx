@@ -1,33 +1,68 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp, TrendingDown, PiggyBank, Lightbulb, Download } from "lucide-react";
+import { AlertTriangle, TrendingUp, TrendingDown, PiggyBank, Lightbulb, Download, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-
-const data = [
-  { name: 'Jan', revenue: 4000, expenses: 2400 },
-  { name: 'Feb', revenue: 3000, expenses: 1398 },
-  { name: 'Mar', revenue: 2000, expenses: 9800 },
-  { name: 'Apr', revenue: 2780, expenses: 3908 },
-  { name: 'May', revenue: 1890, expenses: 4800 },
-  { name: 'Jun', revenue: 2390, expenses: 3800 },
-  { name: 'Jul', revenue: 3490, expenses: 4300 },
-];
+import { useQuery } from "@tanstack/react-query";
+import { getSession, getSessionId } from "@/lib/api";
+import { useLocation } from "wouter";
+import type { ReportData } from "@shared/schema";
 
 export default function Report() {
+  const [, setLocation] = useLocation();
+  const sessionId = getSessionId();
+
+  const { data: healthCheck, isLoading } = useQuery({
+    queryKey: ["healthcheck", sessionId],
+    queryFn: () => {
+      if (!sessionId) throw new Error("No session");
+      return getSession(sessionId);
+    },
+    enabled: !!sessionId,
+  });
+
+  if (!sessionId) {
+    setLocation("/");
+    return null;
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading your report...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const report = healthCheck?.reportData as ReportData | null;
+
+  if (!report) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="text-center">
+          <p className="text-muted-foreground mb-4">Report not yet generated.</p>
+          <Button onClick={() => setLocation("/connect-qb")} data-testid="button-go-back">
+            Go Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="px-4 py-4 flex items-center justify-between border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
         <h2 className="font-heading font-bold text-lg">Health Report</h2>
-        <Button variant="ghost" size="sm" className="h-8 rounded-full">
+        <Button variant="ghost" size="sm" className="h-8 rounded-full" data-testid="button-download-pdf">
           <Download className="w-4 h-4 mr-2" /> PDF
         </Button>
       </header>
 
       <main className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
         
-        {/* Top Score Card */}
-        <Card className="border-border shadow-card bg-gradient-to-br from-card to-blue-50/30">
+        <Card className="border-border shadow-card bg-gradient-to-br from-card to-blue-50/30" data-testid="card-health-score">
           <CardContent className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="text-center md:text-left">
               <h1 className="text-2xl md:text-3xl font-bold mb-2">Your Financial Health</h1>
@@ -37,20 +72,25 @@ export default function Report() {
             <div className="relative w-32 h-32 flex items-center justify-center shrink-0">
               <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                 <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" className="text-muted/30" />
-                <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" className="text-primary" strokeDasharray="283" strokeDashoffset="70" strokeLinecap="round" />
+                <circle 
+                  cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="10" 
+                  className="text-primary" 
+                  strokeDasharray="283" 
+                  strokeDashoffset={283 - (283 * report.healthScore / 100)} 
+                  strokeLinecap="round" 
+                />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-bold font-heading">75</span>
+                <span className="text-3xl font-bold font-heading" data-testid="text-health-score">{report.healthScore}</span>
                 <span className="text-xs text-muted-foreground font-medium">/ 100</span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Actionable Insights Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           
-          <Card className="border-red-100 shadow-sm overflow-hidden">
+          <Card className="border-red-100 shadow-sm overflow-hidden" data-testid="card-cashflow-risk">
             <div className="h-1 bg-red-500 w-full" />
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
@@ -59,13 +99,17 @@ export default function Report() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm font-medium mb-2">High Risk: Accounts Receivable Aging</p>
-              <p className="text-sm text-muted-foreground mb-4">You have $12,450 in invoices overdue by more than 60 days. This is impacting your working capital.</p>
-              <Button size="sm" variant="outline" className="w-full text-red-600 border-red-200 hover:bg-red-50">View Overdue Accounts</Button>
+              <p className="text-sm font-medium mb-2">
+                {report.cashFlowRisk.level === "high" ? "High" : report.cashFlowRisk.level === "medium" ? "Medium" : "Low"} Risk: Accounts Receivable Aging
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">{report.cashFlowRisk.description}</p>
+              <Button size="sm" variant="outline" className="w-full text-red-600 border-red-200 hover:bg-red-50" data-testid="button-view-overdue">
+                View Overdue Accounts
+              </Button>
             </CardContent>
           </Card>
 
-          <Card className="border-green-100 shadow-sm overflow-hidden">
+          <Card className="border-green-100 shadow-sm overflow-hidden" data-testid="card-tax-savings">
             <div className="h-1 bg-green-500 w-full" />
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
@@ -74,15 +118,18 @@ export default function Report() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm font-medium mb-2">Opportunity: $4,200 Estimated</p>
-              <p className="text-sm text-muted-foreground mb-4">Based on your CRA filing history, you may be eligible for accelerated capital cost allowance on recent equipment purchases.</p>
-              <Button size="sm" variant="outline" className="w-full text-green-600 border-green-200 hover:bg-green-50">Explore Deductions</Button>
+              <p className="text-sm font-medium mb-2">
+                Opportunity: ${report.taxSavings.estimatedAmount.toLocaleString()} Estimated
+              </p>
+              <p className="text-sm text-muted-foreground mb-4">{report.taxSavings.description}</p>
+              <Button size="sm" variant="outline" className="w-full text-green-600 border-green-200 hover:bg-green-50" data-testid="button-explore-deductions">
+                Explore Deductions
+              </Button>
             </CardContent>
           </Card>
         </div>
 
-        {/* Profitability Chart */}
-        <Card className="border-border shadow-sm">
+        <Card className="border-border shadow-sm" data-testid="card-profitability">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-primary" />
@@ -92,7 +139,7 @@ export default function Report() {
           <CardContent>
             <div className="h-64 w-full mt-4">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <AreaChart data={report.profitability} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
@@ -118,8 +165,7 @@ export default function Report() {
           </CardContent>
         </Card>
 
-        {/* Growth Opportunities */}
-        <Card className="border-border shadow-sm">
+        <Card className="border-border shadow-sm" data-testid="card-growth">
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Lightbulb className="w-5 h-5 text-amber-500" />
@@ -127,24 +173,17 @@ export default function Report() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="p-4 rounded-xl bg-muted/50 flex gap-4">
-              <div className="bg-background w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm">
-                <TrendingDown className="w-5 h-5 text-amber-500" />
+            {report.growthOpportunities.map((opp, i) => (
+              <div key={i} className="p-4 rounded-xl bg-muted/50 flex gap-4" data-testid={`card-opportunity-${i}`}>
+                <div className="bg-background w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm">
+                  {i === 0 ? <TrendingDown className="w-5 h-5 text-amber-500" /> : <TrendingUp className="w-5 h-5 text-blue-500" />}
+                </div>
+                <div>
+                  <h4 className="font-bold text-sm mb-1">{opp.title}</h4>
+                  <p className="text-sm text-muted-foreground">{opp.description}</p>
+                </div>
               </div>
-              <div>
-                <h4 className="font-bold text-sm mb-1">Reduce Cost of Goods Sold</h4>
-                <p className="text-sm text-muted-foreground">Your COGS has increased by 14% year-over-year while revenue grew 8%. Renegotiating vendor contracts could improve margins.</p>
-              </div>
-            </div>
-            <div className="p-4 rounded-xl bg-muted/50 flex gap-4">
-              <div className="bg-background w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm">
-                <TrendingUp className="w-5 h-5 text-blue-500" />
-              </div>
-              <div>
-                <h4 className="font-bold text-sm mb-1">Service Subscription Model</h4>
-                <p className="text-sm text-muted-foreground">Only 12% of your revenue is recurring. Creating a retainer/subscription model for top clients could stabilize cash flow.</p>
-              </div>
-            </div>
+            ))}
           </CardContent>
         </Card>
       </main>
