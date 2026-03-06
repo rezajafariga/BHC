@@ -1,15 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
-import { ExternalLink, Check, Shield, Eye, Clock, Lock } from "lucide-react";
+import { ExternalLink, Check, Shield, Eye, Clock, Lock, BookOpen, PlayCircle } from "lucide-react";
 import { useState } from "react";
 import { connectQB as apiConnectQB, generateReport, getSessionId } from "@/lib/api";
+import QBTutorial from "@/components/QBTutorial";
 
 export default function ConnectQB() {
   const [, setLocation] = useLocation();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
 
   const handleConnect = async () => {
     setIsConnecting(true);
@@ -68,6 +70,32 @@ export default function ConnectQB() {
           <span className="flex items-center gap-1"><Shield className="w-3.5 h-3.5 text-brand-gold" /> Encrypted</span>
           <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5 text-brand-gold" /> Read-only</span>
           <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-brand-gold" /> 1 minute</span>
+        </div>
+
+        {/* Video walkthrough */}
+        <div className="w-full relative aspect-video bg-brand-dark rounded-2xl overflow-hidden mb-6 shadow-md group cursor-pointer border border-green-500/20" data-testid="video-qb-walkthrough">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-brand-dark/60 to-brand-dark/90">
+            <div className="w-14 h-14 bg-[#2ca01c] rounded-full flex items-center justify-center shadow-lg transform group-hover:scale-110 transition-transform mb-3">
+              <PlayCircle className="w-7 h-7 text-white ml-0.5" />
+            </div>
+            <p className="text-white font-heading font-bold text-sm">Watch: How to connect QuickBooks</p>
+            <p className="text-white/60 text-xs mt-1">Step-by-step walkthrough (under 1 minute)</p>
+          </div>
+        </div>
+
+        {/* Guided Tutorial Button */}
+        <div className="mb-6">
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full h-12 rounded-xl border-green-500/30 text-brand-dark hover:bg-green-50 font-bold"
+            onClick={() => setShowTutorial(true)}
+            data-testid="button-qb-guided-tutorial"
+          >
+            <BookOpen className="w-5 h-5 mr-2 text-[#2ca01c]" />
+            See what to expect — guided walkthrough
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-2">Preview each step before connecting. Takes 30 seconds.</p>
         </div>
 
         <div className="bg-card border border-border rounded-xl p-5 mb-6 shadow-sm">
@@ -136,6 +164,8 @@ export default function ConnectQB() {
           </Button>
         </div>
       </main>
+
+      {showTutorial && <QBTutorial onClose={() => setShowTutorial(false)} />}
     </div>
   );
 }
