@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
-import { ExternalLink, Info, Check, Shield, Eye, Clock, PlayCircle } from "lucide-react";
+import { ExternalLink, Info, Check, Shield, Eye, Clock, PlayCircle, BookOpen } from "lucide-react";
 import { useState } from "react";
 import { connectCRA as apiConnectCRA, getSessionId } from "@/lib/api";
+import CRATutorial from "@/components/CRATutorial";
 
 const CRA_LOGIN_URL = "https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html";
 
@@ -12,6 +13,7 @@ export default function ConnectCRA() {
   const [isConfirming, setIsConfirming] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [hasOpenedCRA, setHasOpenedCRA] = useState(false);
+  const [showTutorial, setShowTutorial] = useState(false);
 
   const handleOpenCRA = () => {
     window.open(CRA_LOGIN_URL, "_blank", "noopener,noreferrer");
@@ -54,7 +56,6 @@ export default function ConnectCRA() {
           </p>
         </div>
 
-        {/* Security badges */}
         <div className="flex items-center justify-center gap-4 mb-6 text-xs text-muted-foreground">
           <span className="flex items-center gap-1"><Shield className="w-3.5 h-3.5 text-brand-gold" /> Encrypted</span>
           <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5 text-brand-gold" /> Read-only</span>
@@ -72,11 +73,26 @@ export default function ConnectCRA() {
           </div>
         </div>
 
-        <div className="bg-brand-gold/10 border border-brand-gold/20 rounded-xl p-4 mb-8 flex gap-3 text-brand-dark">
+        <div className="bg-brand-gold/10 border border-brand-gold/20 rounded-xl p-4 mb-6 flex gap-3 text-brand-dark">
           <Info className="w-5 h-5 shrink-0 mt-0.5 text-brand-gold" />
           <p className="text-sm">
             You'll be redirected to the CRA website to sign in. We use the same authorization process your bank uses. Your credentials are never shared with us.
           </p>
+        </div>
+
+        {/* Guided Tutorial Button */}
+        <div className="mb-6">
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full h-12 rounded-xl border-brand-gold/30 text-brand-dark hover:bg-brand-gold/5 font-bold"
+            onClick={() => setShowTutorial(true)}
+            data-testid="button-guided-tutorial"
+          >
+            <BookOpen className="w-5 h-5 mr-2 text-brand-gold" />
+            Skip the steps — do a guided walkthrough instead
+          </Button>
+          <p className="text-xs text-muted-foreground text-center mt-2">Practice the exact steps before going to the CRA site. Takes under 60 seconds.</p>
         </div>
 
         <h3 className="font-heading font-bold text-sm text-brand-dark mb-4">Follow these steps on the CRA website:</h3>
@@ -167,6 +183,8 @@ export default function ConnectCRA() {
           </Button>
         </div>
       </main>
+
+      {showTutorial && <CRATutorial onClose={() => setShowTutorial(false)} />}
     </div>
   );
 }
