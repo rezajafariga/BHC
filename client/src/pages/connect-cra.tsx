@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
 import StepIndicator from "@/components/StepIndicator";
-import { ExternalLink, Info, Check } from "lucide-react";
+import { ExternalLink, Info, Check, Shield, Eye, Clock } from "lucide-react";
 import { useState } from "react";
 import { connectCRA as apiConnectCRA, getSessionId } from "@/lib/api";
 
@@ -36,46 +36,67 @@ export default function ConnectCRA() {
       <main className="flex-1 flex flex-col px-6 pt-8 max-w-md mx-auto w-full">
         <StepIndicator currentStep={1} className="mb-8" />
 
-        <div className="mb-8 text-center mt-4">
-          <div className="w-16 h-16 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 font-heading font-bold text-2xl" data-testid="icon-cra">
+        <div className="mb-6 text-center mt-4">
+          <div className="w-16 h-16 bg-red-50 border border-red-100 text-red-600 rounded-2xl flex items-center justify-center mx-auto mb-4 font-heading font-bold text-xl" data-testid="icon-cra">
             CRA
           </div>
           <h1 className="text-2xl font-heading font-bold mb-2 text-brand-dark" data-testid="text-cra-title">Authorize CRA Access</h1>
           <p className="text-muted-foreground text-sm">
-            We need read-only access to your CRA account to analyze your tax standings and find potential deductions.
+            Grant Growth Accountants read-only access to your CRA My Business Account so we can analyze your tax filings.
           </p>
+        </div>
+
+        {/* Security badges */}
+        <div className="flex items-center justify-center gap-4 mb-6 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1"><Shield className="w-3.5 h-3.5 text-brand-gold" /> Encrypted</span>
+          <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5 text-brand-gold" /> Read-only</span>
+          <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-brand-gold" /> 2 minutes</span>
         </div>
 
         <div className="bg-brand-gold/10 border border-brand-gold/20 rounded-xl p-4 mb-8 flex gap-3 text-brand-dark">
           <Info className="w-5 h-5 shrink-0 mt-0.5 text-brand-gold" />
           <p className="text-sm">
-            You will be redirected to the CRA website to sign in. Once authorized, you will be sent back here automatically.
+            You'll be redirected to the CRA website to sign in. We use the same authorization process your bank uses. Your credentials are never shared with us.
           </p>
         </div>
 
-        <div className="space-y-6 mb-12 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
-          <div className="relative flex items-center justify-between group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-brand-gold bg-background text-brand-gold shadow shrink-0 font-bold z-10">
+        <h3 className="font-heading font-bold text-sm text-brand-dark mb-4">Follow these steps on the CRA website:</h3>
+
+        <div className="space-y-4 mb-10">
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-gold text-brand-dark shrink-0 font-bold text-sm">
               1
             </div>
-            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
-              <p className="text-sm font-medium">Click "Sign in with a Sign-In Partner"</p>
+            <div>
+              <p className="text-sm font-medium mb-1">Sign in to My Business Account</p>
+              <p className="text-xs text-muted-foreground">Use "Sign in with a Sign-In Partner" and select your bank.</p>
             </div>
           </div>
-          <div className="relative flex items-center justify-between group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-brand-gold bg-background text-brand-gold shadow shrink-0 font-bold z-10">
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-gold text-brand-dark shrink-0 font-bold text-sm">
               2
             </div>
-            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
-              <p className="text-sm font-medium">Log in using your bank credentials</p>
+            <div>
+              <p className="text-sm font-medium mb-1">Navigate to "Authorize a Representative"</p>
+              <p className="text-xs text-muted-foreground">Under the "Profile" section, find representative authorization.</p>
             </div>
           </div>
-          <div className="relative flex items-center justify-between group is-active">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-brand-gold bg-background text-brand-gold shadow shrink-0 font-bold z-10">
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-gold text-brand-dark shrink-0 font-bold text-sm">
               3
             </div>
-            <div className="w-[calc(100%-4rem)] p-4 rounded-xl border border-border bg-card shadow-sm">
-              <p className="text-sm font-medium">Click "I Agree" to authorize Growth Accountants</p>
+            <div>
+              <p className="text-sm font-medium mb-1">Authorize Growth Accountants Inc.</p>
+              <p className="text-xs text-muted-foreground">Enter our Rep ID and confirm authorization for Level 1 (view-only) access.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-4 p-4 rounded-xl border border-border bg-card shadow-sm">
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-gold text-brand-dark shrink-0 font-bold text-sm">
+              4
+            </div>
+            <div>
+              <p className="text-sm font-medium mb-1">Come back and confirm</p>
+              <p className="text-xs text-muted-foreground">Once authorized, click the button below to continue.</p>
             </div>
           </div>
         </div>
@@ -90,9 +111,9 @@ export default function ConnectCRA() {
               disabled={isConnecting}
               data-testid="button-connect-cra"
             >
-              {isConnecting ? "Connecting..." : (
+              {isConnecting ? "Verifying access..." : (
                 <>
-                  Connect to CRA <ExternalLink className="ml-2 w-4 h-4" />
+                  I've Authorized CRA Access <Check className="ml-2 w-4 h-4" />
                 </>
               )}
             </Button>
@@ -103,7 +124,7 @@ export default function ConnectCRA() {
               disabled
               data-testid="status-cra-connected"
             >
-              <Check className="mr-2 w-5 h-5" /> Access Granted
+              <Check className="mr-2 w-5 h-5" /> CRA Access Verified
             </Button>
           )}
 
@@ -114,7 +135,7 @@ export default function ConnectCRA() {
             onClick={() => setLocation("/connect-qb")}
             data-testid="button-continue-cra"
           >
-            Continue after access is granted
+            Continue to QuickBooks
           </Button>
         </div>
       </main>
