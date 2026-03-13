@@ -17,6 +17,7 @@ export const healthCheckUsers = pgTable("health_check_users", {
   craConnected: boolean("cra_connected").notNull().default(false),
   qbConnected: boolean("qb_connected").notNull().default(false),
   reportData: jsonb("report_data"),
+  stepTimestamps: jsonb("step_timestamps").$type<Record<string, string>>().default({}),
 });
 
 export const insertHealthCheckUserSchema = createInsertSchema(healthCheckUsers).pick({

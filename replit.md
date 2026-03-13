@@ -40,8 +40,13 @@ A mobile-first web application for Growth Accountants Inc. that guides trades bu
 - `shared/schema.ts` - Data model (healthCheckUsers table, ReportData type)
 
 ## Database Schema
-- `health_check_users` table: id, email, password, name, phone, business_number, company_name, start_time, current_step, completed, cra_connected, qb_connected, report_data
+- `health_check_users` table: id, email, password, name, phone, business_number, company_name, start_time, current_step, completed, cra_connected, qb_connected, report_data, step_timestamps (jsonb)
 - Steps: started → details_collected → cra_connected → quickbooks_connected → report_generated
+- `step_timestamps` records ISO timestamps for when user enters each step (e.g. `{"started":"2026-03-13T...", "details_collected":"2026-03-13T..."}`)
+
+## Components
+- `client/src/components/CRATutorial.tsx` - Interactive 5-step CRA authorization walkthrough modal
+- `client/src/components/QBTutorial.tsx` - Interactive 5-step QuickBooks connection walkthrough modal
 
 ## API Endpoints
 ### User Routes

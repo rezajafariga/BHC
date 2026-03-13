@@ -83,10 +83,12 @@ function generateMockReport(): ReportData {
 export class DatabaseStorage implements IStorage {
   async createUser(data: InsertHealthCheckUser): Promise<HealthCheckUser> {
     const password = generatePassword();
+    const now = new Date().toISOString();
     const [user] = await db.insert(healthCheckUsers).values({
       email: data.email,
       password,
       currentStep: "started",
+      stepTimestamps: { started: now },
     }).returning();
     return user;
   }
@@ -105,54 +107,44 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(healthCheckUsers);
   }
 
-  async updateUserDetails(id: string, data: UpdateHealthCheckUser): Promise<HealthCheckUser | undefined> {
+  private async stampStep(id: string, step: string, extraFields: Record<string, any> = {}): Promise<HealthCheckUser | undefined> {
+    const existing = await this.getUser(id);
+    if (!existing) return undefined;
+    const now = new Date().toISOString();
+    const timestamps = { ...(existing.stepTimestamps as Record<string, string> || {}), [step]: now };
     const [user] = await db.update(healthCheckUsers)
-      .set({
-        name: data.name,
-        phone: data.phone,
-        businessNumber: data.businessNumber,
-        companyName: data.companyName,
-        currentStep: "details_collected",
-      })
+      .set({ currentStep: step, stepTimestamps: timestamps, ...extraFields })
       .where(eq(healthCheckUsers.id, id))
       .returning();
     return user;
+  }
+
+  async updateUserDetails(id: string, data: UpdateHealthCheckUser): Promise<HealthCheckUser | undefined> {
+    return this.stampStep(id, "details_collected", {
+      name: data.name,
+      phone: data.phone,
+      businessNumber: data.businessNumber,
+      companyName: data.companyName,
+    });
   }
 
   async updateStep(id: string, step: string): Promise<HealthCheckUser | undefined> {
-    const [user] = await db.update(healthCheckUsers)
-      .set({ currentStep: step })
-      .where(eq(healthCheckUsers.id, id))
-      .returning();
-    return user;
+    return this.stampStep(id, step);
   }
 
   async connectCRA(id: string): Promise<HealthCheckUser | undefined> {
-    const [user] = await db.update(healthCheckUsers)
-      .set({ craConnected: true, currentStep: "cra_connected" })
-      .where(eq(healthCheckUsers.id, id))
-      .returning();
-    return user;
+    return this.stampStep(id, "cra_connected", { craConnected: true });
   }
 
   async connectQB(id: string): Promise<HealthCheckUser | undefined> {
-    const [user] = await db.update(healthCheckUsers)
-      .set({ qbConnected: true, currentStep: "quickbooks_connected" })
-      .where(eq(healthCheckUsers.id, id))
-      .returning();
-    return user;
+    return this.stampStep(id, "quickbooks_connected", { qbConnected: true });
   }
 
   async generateReport(id: string): Promise<HealthCheckUser | undefined> {
-    const [user] = await db.update(healthCheckUsers)
-      .set({ 
-        reportData: generateMockReport(), 
-        currentStep: "report_generated",
-        completed: true,
-      })
-      .where(eq(healthCheckUsers.id, id))
-      .returning();
-    return user;
+    return this.stampStep(id, "report_generated", {
+      reportData: generateMockReport(),
+      completed: true,
+    });
   }
 }
 

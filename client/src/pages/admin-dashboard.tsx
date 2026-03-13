@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Users, CheckCircle2, Clock, Loader2, RefreshCw } from "lucide-react";
+import { LogOut, Users, CheckCircle2, Clock, Loader2, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { getAdminUsers, checkAdminAuth, adminLogout } from "@/lib/api";
@@ -10,16 +10,29 @@ import { useEffect, useState } from "react";
 import type { HealthCheckUser } from "@shared/schema";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
+const STEP_ORDER = ["started", "details_collected", "cra_connected", "quickbooks_connected", "report_generated"];
+
 function stepLabel(step: string): string {
   const labels: Record<string, string> = {
-    started: "Email Only",
-    details_collected: "Details Collected",
-    cra_practice: "CRA Practice",
+    started: "Landing Page",
+    details_collected: "Business Details",
     cra_connected: "CRA Connected",
     quickbooks_connected: "QB Connected",
     report_generated: "Report Generated",
   };
   return labels[step] || step;
+}
+
+function formatDuration(ms: number): string {
+  if (ms < 0) return "—";
+  const totalSec = Math.floor(ms / 1000);
+  if (totalSec < 60) return `${totalSec}s`;
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins < 60) return `${mins}m ${secs}s`;
+  const hrs = Math.floor(mins / 60);
+  const remainMins = mins % 60;
+  return `${hrs}h ${remainMins}m`;
 }
 
 function StepBadge({ step }: { step: string }) {
@@ -34,12 +47,65 @@ function StepBadge({ step }: { step: string }) {
   );
 }
 
+function StepTimeline({ timestamps }: { timestamps: Record<string, string> | null }) {
+  if (!timestamps || Object.keys(timestamps).length === 0) {
+    return <p className="text-xs text-muted-foreground italic">No timing data available</p>;
+  }
+
+  const entries = STEP_ORDER.filter(step => timestamps[step]);
+
+  return (
+    <div className="space-y-2">
+      {entries.map((step, i) => {
+        const enteredAt = new Date(timestamps[step]);
+        const nextStep = entries[i + 1];
+        const duration = nextStep
+          ? new Date(timestamps[nextStep]).getTime() - enteredAt.getTime()
+          : -1;
+
+        return (
+          <div key={step} className="flex items-center gap-3 text-xs" data-testid={`timing-${step}`}>
+            <div className="w-2 h-2 rounded-full bg-brand-gold shrink-0" />
+            <div className="flex-1">
+              <span className="font-medium text-foreground">{stepLabel(step)}</span>
+            </div>
+            <span className="text-muted-foreground whitespace-nowrap">
+              {enteredAt.toLocaleTimeString()}
+            </span>
+            {duration >= 0 && (
+              <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-5 shrink-0">
+                {formatDuration(duration)}
+              </Badge>
+            )}
+            {duration < 0 && i === entries.length - 1 && step !== "report_generated" && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-5 shrink-0">
+                current
+              </Badge>
+            )}
+          </div>
+        );
+      })}
+      {entries.length >= 2 && (
+        <div className="pt-1 border-t border-border flex items-center justify-between text-xs">
+          <span className="font-medium text-foreground">Total session time</span>
+          <Badge className="bg-brand-gold/10 text-brand-dark border-brand-gold/30 text-[10px] px-1.5 py-0 h-5">
+            {formatDuration(
+              new Date(timestamps[entries[entries.length - 1]]).getTime() - new Date(timestamps[entries[0]]).getTime()
+            )}
+          </Badge>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type FilterType = "all" | "completed" | "in_progress";
 
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [authChecked, setAuthChecked] = useState(false);
   const [filter, setFilter] = useState<FilterType>("all");
+  const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -190,6 +256,7 @@ export default function AdminDashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-8"></TableHead>
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Phone</TableHead>
@@ -201,28 +268,57 @@ export default function AdminDashboard() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredUsers.map(user => (
-                      <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
-                        <TableCell className="font-medium">{user.name || "—"}</TableCell>
-                        <TableCell>{user.email}</TableCell>
-                        <TableCell>{user.phone || "—"}</TableCell>
-                        <TableCell>{user.companyName || "—"}</TableCell>
-                        <TableCell className="font-mono text-sm">{user.businessNumber || "—"}</TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {new Date(user.startTime).toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <StepBadge step={user.currentStep} />
-                        </TableCell>
-                        <TableCell>
-                          {user.completed ? (
-                            <Badge className="bg-green-100 text-green-700 border-green-200">Complete</Badge>
-                          ) : (
-                            <Badge variant="secondary">In Progress</Badge>
+                    {filteredUsers.map(user => {
+                      const isExpanded = expandedUser === user.id;
+                      return (
+                        <>
+                          <TableRow
+                            key={user.id}
+                            className="cursor-pointer hover:bg-muted/50"
+                            onClick={() => setExpandedUser(isExpanded ? null : user.id)}
+                            data-testid={`row-user-${user.id}`}
+                          >
+                            <TableCell className="pr-0">
+                              {isExpanded ? (
+                                <ChevronUp className="w-4 h-4 text-muted-foreground" />
+                              ) : (
+                                <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                              )}
+                            </TableCell>
+                            <TableCell className="font-medium">{user.name || "—"}</TableCell>
+                            <TableCell>{user.email}</TableCell>
+                            <TableCell>{user.phone || "—"}</TableCell>
+                            <TableCell>{user.companyName || "—"}</TableCell>
+                            <TableCell className="font-mono text-sm">{user.businessNumber || "—"}</TableCell>
+                            <TableCell className="text-muted-foreground text-sm">
+                              {new Date(user.startTime).toLocaleString()}
+                            </TableCell>
+                            <TableCell>
+                              <StepBadge step={user.currentStep} />
+                            </TableCell>
+                            <TableCell>
+                              {user.completed ? (
+                                <Badge className="bg-green-100 text-green-700 border-green-200">Complete</Badge>
+                              ) : (
+                                <Badge variant="secondary">In Progress</Badge>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                          {isExpanded && (
+                            <TableRow key={`${user.id}-timing`}>
+                              <TableCell colSpan={9} className="bg-muted/30 border-b-2 border-brand-gold/20">
+                                <div className="py-3 px-4 max-w-md">
+                                  <p className="text-xs font-bold text-brand-dark mb-3 flex items-center gap-1.5">
+                                    <Clock className="w-3.5 h-3.5 text-brand-gold" /> Session Timeline
+                                  </p>
+                                  <StepTimeline timestamps={user.stepTimestamps as Record<string, string> | null} />
+                                </div>
+                              </TableCell>
+                            </TableRow>
                           )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                        </>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
