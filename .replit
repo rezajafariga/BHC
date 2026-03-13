@@ -47,4 +47,4 @@ mockupState = "FULLSTACK"
 
 [userenv.shared]
 ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "healthcheck2024!"
+ADMIN_PASSWORD = "admin"

@@ -24,10 +24,11 @@ A mobile-first web application for Growth Accountants Inc. that guides trades bu
 5. **Health Report** (`/report`) - Dashboard showing: health score, cash recovery items, cash leaks, AR risk, revenue trends, future opportunities, and CTA to book a call
 
 ## Admin System
-- **Admin Login** (`/admin`) - Protected login page
-- **Admin Dashboard** (`/admin/dashboard`) - View all users with name, email, phone, company, step, status
+- **Admin Login** (`/admin`) - Protected login page (default: admin/admin)
+- **Admin Dashboard** (`/admin/dashboard`) - View all users with filtering, step timing, and admin management
 - Session-based authentication guards admin routes
-- Environment variables: `ADMIN_USERNAME=admin`, `ADMIN_PASSWORD=healthcheck2024!`
+- Admin accounts stored in `admin_users` DB table (seeded from ADMIN_USERNAME/ADMIN_PASSWORD env vars on startup)
+- Admin management: add/remove admin users from the dashboard UI
 
 ## Key Files
 - `client/src/pages/` - All 7 screens (5 user + 2 admin)

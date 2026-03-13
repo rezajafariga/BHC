@@ -2,10 +2,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { LogOut, Users, CheckCircle2, Clock, Loader2, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut, Users, CheckCircle2, Clock, Loader2, RefreshCw, ChevronDown, ChevronUp, UserPlus, Trash2, ShieldCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
-import { getAdminUsers, checkAdminAuth, adminLogout } from "@/lib/api";
+import { getAdminUsers, checkAdminAuth, adminLogout, getAdminList, createAdminUser, deleteAdminUser, type AdminUserInfo } from "@/lib/api";
 import { useEffect, useState } from "react";
 import type { HealthCheckUser } from "@shared/schema";
 import logoUrl from "@assets/Logo_1772800787455.png";
@@ -325,7 +327,186 @@ export default function AdminDashboard() {
             )}
           </CardContent>
         </Card>
+        <AdminManagement />
       </main>
     </div>
+  );
+}
+
+function AdminManagement() {
+  const queryClient = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newDisplayName, setNewDisplayName] = useState("");
+  const [error, setError] = useState("");
+
+  const { data: admins = [], isLoading } = useQuery<AdminUserInfo[]>({
+    queryKey: ["admin-list"],
+    queryFn: getAdminList,
+  });
+
+  const addMutation = useMutation({
+    mutationFn: createAdminUser,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-list"] });
+      setShowForm(false);
+      setNewUsername("");
+      setNewPassword("");
+      setNewDisplayName("");
+      setError("");
+    },
+    onError: (err: Error) => {
+      setError(err.message);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: deleteAdminUser,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-list"] });
+    },
+    onError: (err: Error) => {
+      setError(err.message);
+    },
+  });
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (!newUsername.trim() || !newPassword.trim()) {
+      setError("Username and password are required");
+      return;
+    }
+    addMutation.mutate({
+      username: newUsername.trim(),
+      password: newPassword.trim(),
+      displayName: newDisplayName.trim() || undefined,
+    });
+  };
+
+  return (
+    <Card className="border-border shadow-sm">
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-brand-gold" />
+          <CardTitle className="text-lg font-heading">Admin Users</CardTitle>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowForm(!showForm)}
+          data-testid="button-add-admin"
+        >
+          <UserPlus className="w-4 h-4 mr-1" /> Add Admin
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {showForm && (
+          <form onSubmit={handleAdd} className="mb-6 p-4 bg-muted/30 rounded-xl border border-border space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label className="text-xs">Username *</Label>
+                <Input
+                  value={newUsername}
+                  onChange={e => setNewUsername(e.target.value)}
+                  placeholder="username"
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-testid="input-new-admin-username"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Password *</Label>
+                <Input
+                  type="password"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  placeholder="password"
+                  autoComplete="off"
+                  data-1p-ignore
+                  data-testid="input-new-admin-password"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Display Name</Label>
+                <Input
+                  value={newDisplayName}
+                  onChange={e => setNewDisplayName(e.target.value)}
+                  placeholder="e.g. John Smith"
+                  data-testid="input-new-admin-display-name"
+                />
+              </div>
+            </div>
+            {error && <p className="text-sm text-destructive" data-testid="text-admin-error">{error}</p>}
+            <div className="flex gap-2">
+              <Button
+                type="submit"
+                size="sm"
+                className="bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
+                disabled={addMutation.isPending}
+                data-testid="button-save-admin"
+              >
+                {addMutation.isPending ? "Adding..." : "Add Admin"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => { setShowForm(false); setError(""); }}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+
+        {isLoading ? (
+          <div className="py-6 text-center">
+            <Loader2 className="w-5 h-5 animate-spin text-brand-gold mx-auto" />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Username</TableHead>
+                  <TableHead>Display Name</TableHead>
+                  <TableHead>Created</TableHead>
+                  <TableHead className="w-20"></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {admins.map(admin => (
+                  <TableRow key={admin.id} data-testid={`row-admin-${admin.id}`}>
+                    <TableCell className="font-medium">{admin.username}</TableCell>
+                    <TableCell>{admin.displayName || "—"}</TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {new Date(admin.createdAt).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10 h-8 w-8 p-0"
+                        onClick={() => {
+                          if (confirm(`Remove admin "${admin.username}"?`)) {
+                            deleteMutation.mutate(admin.id);
+                          }
+                        }}
+                        disabled={admins.length <= 1 || deleteMutation.isPending}
+                        data-testid={`button-delete-admin-${admin.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

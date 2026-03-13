@@ -83,3 +83,28 @@ export async function getAdminUsers(): Promise<HealthCheckUser[]> {
   if (!res.ok) throw new Error("Not authorized");
   return res.json();
 }
+
+export type AdminUserInfo = { id: string; username: string; displayName: string | null; createdAt: string };
+
+export async function getAdminList(): Promise<AdminUserInfo[]> {
+  const res = await fetch("/api/admin/admins");
+  if (!res.ok) throw new Error("Not authorized");
+  return res.json();
+}
+
+export async function createAdminUser(data: { username: string; password: string; displayName?: string }): Promise<AdminUserInfo> {
+  const res = await fetch("/api/admin/admins", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (res.status === 409) throw new Error("Username already exists");
+  if (!res.ok) throw new Error("Failed to create admin");
+  return res.json();
+}
+
+export async function deleteAdminUser(id: string): Promise<void> {
+  const res = await fetch(`/api/admin/admins/${id}`, { method: "DELETE" });
+  if (res.status === 400) throw new Error("Cannot delete the last admin");
+  if (!res.ok) throw new Error("Failed to delete admin");
+}

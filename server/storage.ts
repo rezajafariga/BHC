@@ -1,4 +1,4 @@
-import { type HealthCheckUser, type InsertHealthCheckUser, type UpdateHealthCheckUser, type ReportData, healthCheckUsers } from "@shared/schema";
+import { type HealthCheckUser, type InsertHealthCheckUser, type UpdateHealthCheckUser, type ReportData, healthCheckUsers, type AdminUser, type InsertAdminUser, adminUsers } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
 import crypto from "crypto";
@@ -22,6 +22,11 @@ export interface IStorage {
   connectCRA(id: string): Promise<HealthCheckUser | undefined>;
   connectQB(id: string): Promise<HealthCheckUser | undefined>;
   generateReport(id: string): Promise<HealthCheckUser | undefined>;
+  getAdminByUsername(username: string): Promise<AdminUser | undefined>;
+  getAllAdmins(): Promise<AdminUser[]>;
+  createAdmin(data: InsertAdminUser): Promise<AdminUser>;
+  deleteAdmin(id: string): Promise<boolean>;
+  seedDefaultAdmin(): Promise<void>;
 }
 
 function generateMockReport(): ReportData {
@@ -145,6 +150,33 @@ export class DatabaseStorage implements IStorage {
       reportData: generateMockReport(),
       completed: true,
     });
+  }
+  async getAdminByUsername(username: string): Promise<AdminUser | undefined> {
+    const [admin] = await db.select().from(adminUsers).where(eq(adminUsers.username, username));
+    return admin;
+  }
+
+  async getAllAdmins(): Promise<AdminUser[]> {
+    return db.select().from(adminUsers);
+  }
+
+  async createAdmin(data: InsertAdminUser): Promise<AdminUser> {
+    const [admin] = await db.insert(adminUsers).values(data).returning();
+    return admin;
+  }
+
+  async deleteAdmin(id: string): Promise<boolean> {
+    const result = await db.delete(adminUsers).where(eq(adminUsers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async seedDefaultAdmin(): Promise<void> {
+    const username = process.env.ADMIN_USERNAME || "admin";
+    const password = process.env.ADMIN_PASSWORD || "admin";
+    const existing = await this.getAdminByUsername(username);
+    if (!existing) {
+      await this.createAdmin({ username, password, displayName: "Admin" });
+    }
   }
 }
 

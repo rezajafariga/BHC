@@ -20,6 +20,23 @@ export const healthCheckUsers = pgTable("health_check_users", {
   stepTimestamps: jsonb("step_timestamps").$type<Record<string, string>>().default({}),
 });
 
+export const adminUsers = pgTable("admin_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+  displayName: text("display_name"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertAdminUserSchema = createInsertSchema(adminUsers).pick({
+  username: true,
+  password: true,
+  displayName: true,
+});
+
+export type InsertAdminUser = z.infer<typeof insertAdminUserSchema>;
+export type AdminUser = typeof adminUsers.$inferSelect;
+
 export const insertHealthCheckUserSchema = createInsertSchema(healthCheckUsers).pick({
   email: true,
 });

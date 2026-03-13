@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
-import { insertHealthCheckUserSchema, updateHealthCheckUserSchema } from "@shared/schema";
+import { insertHealthCheckUserSchema, updateHealthCheckUserSchema, insertAdminUserSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
@@ -101,14 +101,15 @@ export async function registerRoutes(
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  app.post("/api/admin/login", (req, res) => {
-    const { username, password } = req.body;
-    const adminUser = process.env.ADMIN_USERNAME || "admin";
-    const adminPass = process.env.ADMIN_PASSWORD || "admin";
+  await storage.seedDefaultAdmin();
 
-    if (username === adminUser && password === adminPass) {
+  app.post("/api/admin/login", async (req, res) => {
+    const { username, password } = req.body;
+    const admin = await storage.getAdminByUsername(username);
+    if (admin && admin.password === password) {
       (req.session as any).isAdmin = true;
-      return res.json({ success: true });
+      (req.session as any).adminUsername = admin.username;
+      return res.json({ success: true, username: admin.username, displayName: admin.displayName });
     }
     return res.status(401).json({ message: "Invalid credentials" });
   });
@@ -121,7 +122,7 @@ export async function registerRoutes(
 
   app.get("/api/admin/me", (req, res) => {
     if (req.session && (req.session as any).isAdmin) {
-      return res.json({ authenticated: true });
+      return res.json({ authenticated: true, username: (req.session as any).adminUsername });
     }
     return res.status(401).json({ authenticated: false });
   });
@@ -129,6 +130,36 @@ export async function registerRoutes(
   app.get("/api/admin/users", requireAdmin, async (_req, res) => {
     const users = await storage.getAllUsers();
     res.json(users);
+  });
+
+  app.get("/api/admin/admins", requireAdmin, async (_req, res) => {
+    const admins = await storage.getAllAdmins();
+    res.json(admins.map(a => ({ id: a.id, username: a.username, displayName: a.displayName, createdAt: a.createdAt })));
+  });
+
+  app.post("/api/admin/admins", requireAdmin, async (req, res) => {
+    const parsed = insertAdminUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid input", errors: parsed.error.flatten() });
+    }
+    const existing = await storage.getAdminByUsername(parsed.data.username);
+    if (existing) {
+      return res.status(409).json({ message: "Username already exists" });
+    }
+    const admin = await storage.createAdmin(parsed.data);
+    res.status(201).json({ id: admin.id, username: admin.username, displayName: admin.displayName, createdAt: admin.createdAt });
+  });
+
+  app.delete("/api/admin/admins/:id", requireAdmin, async (req, res) => {
+    const admins = await storage.getAllAdmins();
+    if (admins.length <= 1) {
+      return res.status(400).json({ message: "Cannot delete the last admin" });
+    }
+    const deleted = await storage.deleteAdmin(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({ message: "Admin not found" });
+    }
+    res.json({ success: true });
   });
 
   return httpServer;
