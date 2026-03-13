@@ -11,6 +11,8 @@ export async function registerRoutes(
 ): Promise<Server> {
   const MemStore = MemoryStore(session);
 
+  app.set("trust proxy", 1);
+
   app.use(
     session({
       secret: process.env.SESSION_SECRET || "fallback-secret-key",
@@ -18,9 +20,10 @@ export async function registerRoutes(
       saveUninitialized: false,
       store: new MemStore({ checkPeriod: 86400000 }),
       cookie: {
-        maxAge: 24 * 60 * 60 * 1000,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: true,
-        sameSite: "lax",
+        sameSite: "none",
+        secure: true,
       },
     })
   );
