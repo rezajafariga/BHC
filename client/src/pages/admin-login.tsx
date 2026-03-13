@@ -2,10 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Lock } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { adminLogin } from "@/lib/api";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function AdminLogin() {
@@ -20,14 +18,20 @@ export default function AdminLogin() {
     setError("");
     setLoading(true);
     try {
-      const ok = await adminLogin(username, password);
-      if (ok) {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        localStorage.setItem("admin_token", data.token);
         setLocation("/admin/dashboard");
       } else {
-        setError("Invalid credentials");
+        setError(data.message || "Invalid credentials");
       }
-    } catch {
-      setError("Login failed. Please try again.");
+    } catch (err: any) {
+      setError("Login failed: " + (err?.message || "Network error"));
     } finally {
       setLoading(false);
     }
@@ -51,7 +55,6 @@ export default function AdminLogin() {
                 onChange={e => setUsername(e.target.value)}
                 placeholder="admin"
                 autoComplete="off"
-                data-1p-ignore
                 data-testid="input-admin-username"
               />
             </div>
@@ -64,7 +67,6 @@ export default function AdminLogin() {
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Enter password"
                 autoComplete="off"
-                data-1p-ignore
                 data-testid="input-admin-password"
               />
             </div>

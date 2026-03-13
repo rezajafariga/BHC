@@ -412,7 +412,6 @@ function AdminManagement() {
                   onChange={e => setNewUsername(e.target.value)}
                   placeholder="username"
                   autoComplete="off"
-                  data-1p-ignore
                   data-testid="input-new-admin-username"
                 />
               </div>
@@ -424,7 +423,6 @@ function AdminManagement() {
                   onChange={e => setNewPassword(e.target.value)}
                   placeholder="password"
                   autoComplete="off"
-                  data-1p-ignore
                   data-testid="input-new-admin-password"
                 />
               </div>
