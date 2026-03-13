@@ -96,12 +96,16 @@ export async function registerRoutes(
 
   app.post("/api/admin/login", async (req, res) => {
     const { username, password } = req.body;
+    console.log(`[admin-login] attempt: username="${username}" password="${password}"`);
     const admin = await storage.getAdminByUsername(username);
+    console.log(`[admin-login] found admin: ${admin ? `yes (pw="${admin.password}")` : "no"}`);
     if (admin && admin.password === password) {
       const token = crypto.randomBytes(32).toString("hex");
       adminTokens.set(token, admin.username);
+      console.log(`[admin-login] success, token issued`);
       return res.json({ success: true, token, username: admin.username, displayName: admin.displayName });
     }
+    console.log(`[admin-login] FAILED`);
     return res.status(401).json({ message: "Invalid credentials" });
   });
 
