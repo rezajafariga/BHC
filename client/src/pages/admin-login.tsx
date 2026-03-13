@@ -13,8 +13,11 @@ export default function AdminLogin() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const doLogin = async () => {
+    if (!username || !password) {
+      setError("Please enter username and password");
+      return;
+    }
     setError("");
     setLoading(true);
     try {
@@ -26,12 +29,12 @@ export default function AdminLogin() {
       const data = await res.json();
       if (res.ok && data.token) {
         localStorage.setItem("admin_token", data.token);
-        setLocation("/admin/dashboard");
+        window.location.href = "/admin/dashboard";
       } else {
         setError(data.message || "Invalid credentials");
       }
     } catch (err: any) {
-      setError("Login failed: " + (err?.message || "Network error"));
+      setError("Network error: " + (err?.message || "Could not reach server"));
     } finally {
       setLoading(false);
     }
@@ -46,7 +49,7 @@ export default function AdminLogin() {
           <CardDescription>Sign in to access the admin dashboard</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="admin-user">Username</Label>
               <Input 
@@ -55,6 +58,7 @@ export default function AdminLogin() {
                 onChange={e => setUsername(e.target.value)}
                 placeholder="admin"
                 autoComplete="off"
+                onKeyDown={e => e.key === "Enter" && doLogin()}
                 data-testid="input-admin-username"
               />
             </div>
@@ -67,19 +71,21 @@ export default function AdminLogin() {
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Enter password"
                 autoComplete="off"
+                onKeyDown={e => e.key === "Enter" && doLogin()}
                 data-testid="input-admin-password"
               />
             </div>
             {error && <p className="text-sm text-destructive" data-testid="text-login-error">{error}</p>}
             <Button 
-              type="submit" 
+              type="button"
+              onClick={doLogin}
               className="w-full h-11 rounded-xl bg-brand-gold hover:bg-brand-gold/90 text-brand-dark font-bold"
               disabled={loading}
               data-testid="button-admin-login"
             >
               {loading ? "Signing in..." : "Sign In"}
             </Button>
-          </form>
+          </div>
         </CardContent>
       </Card>
     </div>
