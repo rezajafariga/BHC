@@ -2,31 +2,14 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { storage } from "./storage";
 import { insertHealthCheckUserSchema, updateHealthCheckUserSchema, insertAdminUserSchema } from "@shared/schema";
-import session from "express-session";
-import MemoryStore from "memorystore";
+import crypto from "crypto";
+
+const adminTokens = new Map<string, string>();
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  const MemStore = MemoryStore(session);
-
-  app.set("trust proxy", 1);
-
-  app.use(
-    session({
-      secret: process.env.SESSION_SECRET || "fallback-secret-key",
-      resave: false,
-      saveUninitialized: false,
-      store: new MemStore({ checkPeriod: 86400000 }),
-      cookie: {
-        maxAge: 7 * 24 * 60 * 60 * 1000,
-        httpOnly: true,
-        sameSite: "none",
-        secure: true,
-      },
-    })
-  );
 
   app.post("/api/health-checks", async (req, res) => {
     const parsed = insertHealthCheckUserSchema.safeParse(req.body);
@@ -98,8 +81,13 @@ export async function registerRoutes(
   });
 
   function requireAdmin(req: any, res: any, next: any) {
-    if (req.session && req.session.isAdmin) {
-      return next();
+    const auth = req.headers.authorization;
+    if (auth && auth.startsWith("Bearer ")) {
+      const token = auth.slice(7);
+      if (adminTokens.has(token)) {
+        req.adminUsername = adminTokens.get(token);
+        return next();
+      }
     }
     return res.status(401).json({ message: "Unauthorized" });
   }
@@ -110,22 +98,29 @@ export async function registerRoutes(
     const { username, password } = req.body;
     const admin = await storage.getAdminByUsername(username);
     if (admin && admin.password === password) {
-      (req.session as any).isAdmin = true;
-      (req.session as any).adminUsername = admin.username;
-      return res.json({ success: true, username: admin.username, displayName: admin.displayName });
+      const token = crypto.randomBytes(32).toString("hex");
+      adminTokens.set(token, admin.username);
+      return res.json({ success: true, token, username: admin.username, displayName: admin.displayName });
     }
     return res.status(401).json({ message: "Invalid credentials" });
   });
 
   app.post("/api/admin/logout", (req, res) => {
-    req.session.destroy(() => {
-      res.json({ success: true });
-    });
+    const auth = req.headers.authorization;
+    if (auth && auth.startsWith("Bearer ")) {
+      adminTokens.delete(auth.slice(7));
+    }
+    res.json({ success: true });
   });
 
   app.get("/api/admin/me", (req, res) => {
-    if (req.session && (req.session as any).isAdmin) {
-      return res.json({ authenticated: true, username: (req.session as any).adminUsername });
+    const auth = req.headers.authorization;
+    if (auth && auth.startsWith("Bearer ")) {
+      const token = auth.slice(7);
+      const username = adminTokens.get(token);
+      if (username) {
+        return res.json({ authenticated: true, username });
+      }
     }
     return res.status(401).json({ authenticated: false });
   });
