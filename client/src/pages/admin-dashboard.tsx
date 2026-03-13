@@ -34,9 +34,12 @@ function StepBadge({ step }: { step: string }) {
   );
 }
 
+type FilterType = "all" | "completed" | "in_progress";
+
 export default function AdminDashboard() {
   const [, setLocation] = useLocation();
   const [authChecked, setAuthChecked] = useState(false);
+  const [filter, setFilter] = useState<FilterType>("all");
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -70,6 +73,14 @@ export default function AdminDashboard() {
   const completedUsers = users.filter(u => u.completed).length;
   const activeUsers = users.filter(u => !u.completed).length;
 
+  const filteredUsers = users.filter(u => {
+    if (filter === "completed") return u.completed;
+    if (filter === "in_progress") return !u.completed;
+    return true;
+  });
+
+  const filterLabel = filter === "all" ? "All Users" : filter === "completed" ? "Completed" : "In Progress";
+
   return (
     <div className="min-h-screen bg-background">
       <header className="px-6 py-4 border-b border-border bg-brand-dark flex items-center justify-between sticky top-0 z-10">
@@ -84,7 +95,11 @@ export default function AdminDashboard() {
 
       <main className="p-4 md:p-6 max-w-6xl mx-auto space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Card className="border-border shadow-sm" data-testid="card-stat-total">
+          <Card
+            className={`border-border shadow-sm cursor-pointer transition-all hover:shadow-md ${filter === "all" ? "ring-2 ring-brand-gold" : ""}`}
+            onClick={() => setFilter("all")}
+            data-testid="card-stat-total"
+          >
             <CardContent className="p-5 flex items-center gap-4">
               <div className="w-10 h-10 bg-brand-gold/10 rounded-full flex items-center justify-center">
                 <Users className="w-5 h-5 text-brand-gold" />
@@ -95,7 +110,11 @@ export default function AdminDashboard() {
               </div>
             </CardContent>
           </Card>
-          <Card className="border-border shadow-sm" data-testid="card-stat-completed">
+          <Card
+            className={`border-border shadow-sm cursor-pointer transition-all hover:shadow-md ${filter === "completed" ? "ring-2 ring-green-500" : ""}`}
+            onClick={() => setFilter("completed")}
+            data-testid="card-stat-completed"
+          >
             <CardContent className="p-5 flex items-center gap-4">
               <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
                 <CheckCircle2 className="w-5 h-5 text-green-600" />
@@ -106,7 +125,11 @@ export default function AdminDashboard() {
               </div>
             </CardContent>
           </Card>
-          <Card className="border-border shadow-sm" data-testid="card-stat-active">
+          <Card
+            className={`border-border shadow-sm cursor-pointer transition-all hover:shadow-md ${filter === "in_progress" ? "ring-2 ring-brand-gold" : ""}`}
+            onClick={() => setFilter("in_progress")}
+            data-testid="card-stat-active"
+          >
             <CardContent className="p-5 flex items-center gap-4">
               <div className="w-10 h-10 bg-brand-gold/10 rounded-full flex items-center justify-center">
                 <Clock className="w-5 h-5 text-brand-gold" />
@@ -121,24 +144,46 @@ export default function AdminDashboard() {
 
         <Card className="border-border shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-lg font-heading">Health Check Users</CardTitle>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-users"] })}
-              data-testid="button-refresh"
-            >
-              <RefreshCw className="w-4 h-4 mr-1" /> Refresh
-            </Button>
+            <div className="flex items-center gap-3">
+              <CardTitle className="text-lg font-heading">Health Check Users</CardTitle>
+              {filter !== "all" && (
+                <Badge variant="outline" className="text-xs">
+                  Showing: {filterLabel} ({filteredUsers.length})
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {filter !== "all" && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setFilter("all")}
+                  data-testid="button-clear-filter"
+                >
+                  Clear filter
+                </Button>
+              )}
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => queryClient.invalidateQueries({ queryKey: ["admin-users"] })}
+                data-testid="button-refresh"
+              >
+                <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {isLoading ? (
               <div className="py-8 text-center">
                 <Loader2 className="w-6 h-6 animate-spin text-brand-gold mx-auto" />
               </div>
-            ) : users.length === 0 ? (
+            ) : filteredUsers.length === 0 ? (
               <div className="py-12 text-center text-muted-foreground" data-testid="text-no-users">
-                No users have started the health check yet.
+                {filter === "all" 
+                  ? "No users have started the health check yet."
+                  : `No ${filterLabel.toLowerCase()} users found.`
+                }
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -149,18 +194,20 @@ export default function AdminDashboard() {
                       <TableHead>Email</TableHead>
                       <TableHead>Phone</TableHead>
                       <TableHead>Company</TableHead>
+                      <TableHead>CRA Business #</TableHead>
                       <TableHead>Started</TableHead>
                       <TableHead>Current Step</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map(user => (
+                    {filteredUsers.map(user => (
                       <TableRow key={user.id} data-testid={`row-user-${user.id}`}>
                         <TableCell className="font-medium">{user.name || "—"}</TableCell>
                         <TableCell>{user.email}</TableCell>
                         <TableCell>{user.phone || "—"}</TableCell>
                         <TableCell>{user.companyName || "—"}</TableCell>
+                        <TableCell className="font-mono text-sm">{user.businessNumber || "—"}</TableCell>
                         <TableCell className="text-muted-foreground text-sm">
                           {new Date(user.startTime).toLocaleString()}
                         </TableCell>
