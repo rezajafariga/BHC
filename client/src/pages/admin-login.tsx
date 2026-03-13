@@ -3,37 +3,49 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { useLocation } from "wouter";
 import logoUrl from "@assets/Logo_1772800787455.png";
 
 export default function AdminLogin() {
-  const [, setLocation] = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [debug, setDebug] = useState("");
 
   const doLogin = async () => {
     if (!username || !password) {
-      setError("Please enter username and password");
+      setError("Please enter both username and password");
       return;
     }
     setError("");
+    setDebug("Sending request...");
     setLoading(true);
     try {
+      const payload = JSON.stringify({ username, password });
+      setDebug("Sending: " + payload);
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: payload,
       });
-      const data = await res.json();
-      if (res.ok && data.token) {
-        localStorage.setItem("admin_token", data.token);
-        window.location.href = "/admin/dashboard";
-      } else {
-        setError(data.message || "Invalid credentials");
+      const text = await res.text();
+      setDebug("Response " + res.status + ": " + text);
+      if (res.ok) {
+        const data = JSON.parse(text);
+        if (data.token) {
+          localStorage.setItem("admin_token", data.token);
+          window.location.href = "/admin/dashboard";
+          return;
+        }
+      }
+      try {
+        const data = JSON.parse(text);
+        setError(data.message || "Login failed");
+      } catch {
+        setError("Login failed (status " + res.status + ")");
       }
     } catch (err: any) {
+      setDebug("Fetch error: " + String(err));
       setError("Network error: " + (err?.message || "Could not reach server"));
     } finally {
       setLoading(false);
@@ -47,6 +59,7 @@ export default function AdminLogin() {
           <img src={logoUrl} alt="Growth Accountants" className="h-16 w-16 rounded-full mx-auto mb-3" />
           <CardTitle className="text-xl font-heading text-brand-dark">Admin Login</CardTitle>
           <CardDescription>Sign in to access the admin dashboard</CardDescription>
+          <p className="text-[10px] text-gray-400 mt-1">v3</p>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -76,6 +89,7 @@ export default function AdminLogin() {
               />
             </div>
             {error && <p className="text-sm text-destructive" data-testid="text-login-error">{error}</p>}
+            {debug && <p className="text-[10px] text-gray-500 break-all bg-gray-50 p-2 rounded">{debug}</p>}
             <Button 
               type="button"
               onClick={doLogin}
