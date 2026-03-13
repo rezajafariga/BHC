@@ -176,6 +176,10 @@ export class DatabaseStorage implements IStorage {
     const existing = await this.getAdminByUsername(username);
     if (!existing) {
       await this.createAdmin({ username, password, displayName: "Admin" });
+    } else if (existing.password !== password) {
+      await db.update(adminUsers)
+        .set({ password })
+        .where(eq(adminUsers.username, username));
     }
   }
 }
