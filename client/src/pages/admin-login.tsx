@@ -50,6 +50,8 @@ export default function AdminLogin() {
                 value={username} 
                 onChange={e => setUsername(e.target.value)}
                 placeholder="admin"
+                autoComplete="off"
+                data-1p-ignore
                 data-testid="input-admin-username"
               />
             </div>
@@ -61,6 +63,8 @@ export default function AdminLogin() {
                 value={password} 
                 onChange={e => setPassword(e.target.value)}
                 placeholder="Enter password"
+                autoComplete="off"
+                data-1p-ignore
                 data-testid="input-admin-password"
               />
             </div>
